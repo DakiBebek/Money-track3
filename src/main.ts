@@ -42,6 +42,7 @@ const ICONS = {
   budget: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m16 8-8 8"></path><path d="M8 8v.01"></path><path d="M16 16v.01"></path></svg>',
   recurring: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M16 2v4"></path><path d="M8 2v4"></path><path d="M3 10h18"></path><path d="m9 16 2 2 4-4"></path></svg>',
   camera: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"></path><circle cx="12" cy="13" r="3"></circle></svg>',
+  mail: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"></rect><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"></path></svg>',
   wallet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>',
   copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>',
   print: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect width="12" height="8" x="6" y="14"></rect></svg>',
@@ -214,6 +215,283 @@ function promptGeminiKey() {
   const key = prompt('Masukkan Google Gemini API Key Anda (Dapatkan GRATIS di https://aistudio.google.com):', current);
   if (key !== null) {
     saveGeminiKey(key);
+  }
+}
+
+// ====== GMAIL API OAUTH & AUTO EXPENSE SCANNER ======
+let GOOGLE_CLIENT_ID = '';
+try { GOOGLE_CLIENT_ID = (import.meta as any).env?.VITE_GOOGLE_CLIENT_ID || localStorage.getItem('google_client_id') || ''; } catch(e) {
+  try { GOOGLE_CLIENT_ID = localStorage.getItem('google_client_id') || ''; } catch(e2) {}
+}
+let GMAIL_ACCESS_TOKEN = '';
+let GMAIL_SCANNING = false;
+let GMAIL_DAYS = 30;
+let GMAIL_STATUS_MSG = '';
+interface GmailTxCandidate {
+  id: string;
+  subject: string;
+  from: string;
+  date: string;
+  type: 'expense' | 'income';
+  amount: number;
+  category: string;
+  note: string;
+  selected: boolean;
+  alreadyImported: boolean;
+}
+let GMAIL_CANDIDATES: GmailTxCandidate[] = [];
+
+function getImportedGmailIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem('duitku_imported_gmail_ids');
+    return new Set(raw ? JSON.parse(raw) : []);
+  } catch { return new Set(); }
+}
+
+function markGmailIdsImported(ids: string[]) {
+  try {
+    const set = getImportedGmailIds();
+    ids.forEach(id => set.add(id));
+    localStorage.setItem('duitku_imported_gmail_ids', JSON.stringify([...set].slice(-500)));
+  } catch(e) {}
+}
+
+function saveGoogleClientId(cid: string) {
+  GOOGLE_CLIENT_ID = (cid || '').trim();
+  try { localStorage.setItem('google_client_id', GOOGLE_CLIENT_ID); } catch(e) {}
+  toast(GOOGLE_CLIENT_ID ? 'Google OAuth Client ID disimpan!' : 'Google Client ID dihapus.', 'success');
+  render();
+}
+
+function setGmailDays(days: number) {
+  GMAIL_DAYS = Number(days) || 30;
+}
+
+function decodeBase64Url(str: string): string {
+  try {
+    const b64 = str.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 === 0 ? '' : '='.repeat(4 - (b64.length % 4));
+    const bin = atob(b64 + pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder('utf-8').decode(bytes);
+  } catch { return ''; }
+}
+
+function extractGmailBody(payload: any): string {
+  if (!payload) return '';
+  if (payload.body?.data && (!payload.parts || !payload.parts.length)) {
+    const text = decodeBase64Url(payload.body.data);
+    return payload.mimeType === 'text/html'
+      ? text.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
+      : text;
+  }
+  let plain = '', html = '';
+  const walk = (parts: any[]) => {
+    for (const p of parts) {
+      if (p.mimeType === 'text/plain' && p.body?.data) plain += ' ' + decodeBase64Url(p.body.data);
+      else if (p.mimeType === 'text/html' && p.body?.data) html += ' ' + decodeBase64Url(p.body.data);
+      if (p.parts) walk(p.parts);
+    }
+  };
+  if (payload.parts) walk(payload.parts);
+  if (plain.trim()) return plain.replace(/\s+/g, ' ').trim();
+  return html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function parseTransactionEmail(msgId: string, subject: string, from: string, body: string, internalDateMs: number, importedSet: Set<string>): GmailTxCandidate | null {
+  const fullText = `${subject} ${body}`.trim();
+  const lower = fullText.toLowerCase();
+
+  const isIncome = /(dana\s*masuk|uang\s*masuk|transfer\s*masuk|kredit\s*rekening|pembayaran\s*diterima|gaji|cashback|refund|pengembalian\s*dana)/i.test(lower)
+    && !/(pembayaran\s*berhasil\s*ke|anda\s*telah\s*membayar|total\s*belanja)/i.test(lower);
+  const type: 'expense' | 'income' = isIncome ? 'income' : 'expense';
+
+  const moneyRegex = /(?:rp\.?|idr)\s*([\d.,]+)|(?:total|nominal|jumlah|amount|sebesar|senilai)\s*:?\s*(?:rp\.?|idr)?\s*([\d.,]+)/gi;
+  const candidates: number[] = [];
+  let match: RegExpExecArray | null;
+  while ((match = moneyRegex.exec(fullText)) !== null) {
+    const rawNum = (match[1] || match[2] || '').trim();
+    if (rawNum) {
+      const val = parseReceiptAmount(rawNum);
+      if (val >= 500 && val <= 500000000) candidates.push(val);
+    }
+  }
+  if (!candidates.length) return null;
+
+  let amount = candidates[0];
+  const priorityMatch = fullText.match(/(?:total\s*(?:pembayaran|belanja|bayar|tagihan)?|nominal|jumlah\s*transfer|sebesar)\s*:?\s*(?:rp\.?|idr)?\s*([\d.,]+)/i);
+  if (priorityMatch?.[1]) {
+    const pv = parseReceiptAmount(priorityMatch[1]);
+    if (pv >= 500 && pv <= 500000000) amount = pv;
+  }
+
+  const d = new Date(internalDateMs || Date.now());
+  const dateStr = ym(d) + '-' + String(d.getDate()).padStart(2, '0');
+
+  let merchant = '';
+  const mMatch = fullText.match(/(?:merchant|penerima|kepada|toko|outlet|di)\s*:?\s*([A-Za-z0-9\s.&'-]{3,35})/i);
+  if (mMatch?.[1]) {
+    merchant = mMatch[1].trim().split(/\s{2,}|\b(?:tanggal|nominal|rp|idr|pada)\b/i)[0].trim();
+  }
+  if (!merchant) {
+    const fromName = from.replace(/<[^>]+>/g, '').replace(/"/g, '').trim();
+    merchant = (fromName || subject).slice(0, 42);
+  }
+
+  let category = type === 'income' ? 'Gaji' : 'Belanja';
+  if (type === 'expense') {
+    if (/gopay|grabfood|gofood|shopeefood|starbucks|kopi|resto|cafe|makan|warung|kfc|mcd|hokben|mixue/i.test(lower)) category = 'Makan';
+    else if (/grab|gojek|maxim|bluebird|kai|tiket|traveloka|pertamina|spbu|parkir|tol/i.test(lower)) category = 'Transport';
+    else if (/pln|listrik|pdam|indihome|biznet|telkomsel|xl|indosat|wifi|internet|bpjs|tagihan|pulsa/i.test(lower)) category = 'Tagihan';
+    else if (/apotek|halodoc|alodokter|klinik|rumah\s*sakit|kesehatan/i.test(lower)) category = 'Kesehatan';
+    else if (/netflix|spotify|youtube|cinema|xxi|cgv|steam|game/i.test(lower)) category = 'Hiburan';
+    else if (/transfer\s*ke|bi-?fast|flip/i.test(lower)) category = 'Transfer';
+  } else {
+    if (/refund|cashback/i.test(lower)) category = 'Hadiah';
+    else if (/transfer/i.test(lower)) category = 'Transfer';
+  }
+
+  const alreadyImported = importedSet.has(msgId);
+  return {
+    id: msgId,
+    subject: subject.slice(0, 60),
+    from,
+    date: dateStr,
+    type,
+    amount,
+    category,
+    note: merchant.slice(0, 50),
+    selected: !alreadyImported,
+    alreadyImported
+  };
+}
+
+async function requestGmailToken(): Promise<string> {
+  if (!GOOGLE_CLIENT_ID) throw new Error('Google OAuth Client ID belum diisi.');
+  await loadScript('https://accounts.google.com/gsi/client', 'google');
+  const g = (window as any).google;
+  if (!g?.accounts?.oauth2) throw new Error('Gagal memuat Google Identity Services.');
+  return new Promise((resolve, reject) => {
+    const client = g.accounts.oauth2.initTokenClient({
+      client_id: GOOGLE_CLIENT_ID,
+      scope: 'https://www.googleapis.com/auth/gmail.readonly',
+      callback: (resp: any) => {
+        if (resp?.error) reject(new Error(resp.error_description || resp.error));
+        else if (resp?.access_token) {
+          GMAIL_ACCESS_TOKEN = resp.access_token;
+          resolve(resp.access_token);
+        } else reject(new Error('Token akses Gmail tidak diterima.'));
+      }
+    });
+    client.requestAccessToken({ prompt: GMAIL_ACCESS_TOKEN ? '' : 'consent' });
+  });
+}
+
+async function connectAndScanGmail(days?: number) {
+  if (days) GMAIL_DAYS = days;
+  if (!GOOGLE_CLIENT_ID) {
+    toast('Masukkan Google OAuth Client ID terlebih dahulu.', 'warn');
+    return;
+  }
+  GMAIL_SCANNING = true;
+  GMAIL_STATUS_MSG = 'Meminta izin akses baca Gmail...';
+  render();
+
+  try {
+    const token = GMAIL_ACCESS_TOKEN || await requestGmailToken();
+    GMAIL_STATUS_MSG = `Memindai email transaksi (${GMAIL_DAYS} hari terakhir)...`;
+    render();
+
+    const q = encodeURIComponent(`newer_than:${GMAIL_DAYS}d (transaksi OR pembayaran OR pembelian OR transfer OR QRIS OR tagihan OR struk OR receipt OR invoice OR BCA OR Mandiri OR BNI OR BRI OR GoPay OR OVO OR DANA OR ShopeePay OR Tokopedia OR Shopee OR Grab OR Gojek)`);
+    const listRes = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${q}&maxResults=25`, {
+      headers: { Authorization: `Bearer ${token}` }
+    });
+    if (listRes.status === 401) {
+      GMAIL_ACCESS_TOKEN = '';
+      await requestGmailToken();
+      return connectAndScanGmail(GMAIL_DAYS);
+    }
+    if (!listRes.ok) throw new Error(`Gmail API error (${listRes.status})`);
+
+    const listData = await listRes.json();
+    const msgs: { id: string }[] = listData.messages || [];
+    if (!msgs.length) {
+      GMAIL_CANDIDATES = [];
+      GMAIL_STATUS_MSG = `Tidak ditemukan email transaksi dalam ${GMAIL_DAYS} hari terakhir.`;
+      GMAIL_SCANNING = false;
+      render();
+      return;
+    }
+
+    const importedSet = getImportedGmailIds();
+    const fetched = await Promise.all(
+      msgs.slice(0, 20).map(async m => {
+        const r = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${m.id}?format=full`, {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (!r.ok) return null;
+        return r.json();
+      })
+    );
+
+    const parsed: GmailTxCandidate[] = [];
+    for (const m of fetched) {
+      if (!m) continue;
+      const headers = m.payload?.headers || [];
+      const getH = (name: string) => (headers.find((h: any) => h.name.toLowerCase() === name.toLowerCase())?.value || '');
+      const subject = getH('Subject') || '(Tanpa Subjek)';
+      const from = getH('From');
+      const body = extractGmailBody(m.payload) || m.snippet || '';
+      const item = parseTransactionEmail(m.id, subject, from, body, Number(m.internalDate), importedSet);
+      if (item) parsed.push(item);
+    }
+
+    GMAIL_CANDIDATES = parsed;
+    GMAIL_STATUS_MSG = parsed.length
+      ? `Ditemukan ${parsed.length} email transaksi. Pilih yang ingin dicatat:`
+      : 'Email ditemukan, namun belum ada nominal transaksi yang terbaca otomatis.';
+  } catch (err: any) {
+    console.error('Gmail scan error:', err);
+    GMAIL_STATUS_MSG = 'Gagal memindai Gmail: ' + (err?.message || 'Terjadi kesalahan');
+    toast(GMAIL_STATUS_MSG, 'error');
+  } finally {
+    GMAIL_SCANNING = false;
+    render();
+  }
+}
+
+function toggleGmailCandidate(idx: number) {
+  if (GMAIL_CANDIDATES[idx]) {
+    GMAIL_CANDIDATES[idx].selected = !GMAIL_CANDIDATES[idx].selected;
+    render();
+  }
+}
+
+async function importSelectedGmail() {
+  const accId = v('gm_acc') || (S.acc[0]?.id || '');
+  if (!accId) return toast('Pilih rekening tujuan terlebih dahulu.', 'warn');
+  const chosen = GMAIL_CANDIDATES.filter(c => c.selected);
+  if (!chosen.length) return toast('Pilih minimal 1 transaksi untuk disimpan.', 'warn');
+
+  const rows = chosen.map(c => ({
+    account_id: accId,
+    type: c.type,
+    amount: c.amount,
+    category: c.category || 'Belanja',
+    note: c.note || c.subject,
+    date: c.date || today()
+  }));
+
+  if (await run(sb.from('transactions').insert(rows))) {
+    markGmailIdsImported(chosen.map(c => c.id));
+    GMAIL_CANDIDATES.forEach(c => {
+      if (c.selected) { c.alreadyImported = true; c.selected = false; }
+    });
+    showAddSheet = false;
+    addMode = null;
+    toast(`${rows.length} transaksi dari Gmail berhasil dicatat!`, 'success');
+    load();
   }
 }
 try { CUR = localStorage.getItem('cur') || 'IDR'; const c = JSON.parse(localStorage.getItem('rates') || 'null'); if (c) { RATES = c.rates; RATE_T = c.t; } } catch (e) {}
@@ -510,6 +788,7 @@ function addSheetHtml() {
   if (!addMode) {
     const opts = [
       ['trx', ICONS.trx, 'Transaksi', 'Catat pemasukan atau pengeluaran'],
+      ['gmail', ICONS.mail, 'Scan Pengeluaran Gmail', 'Baca otomatis notifikasi bank & struk dari Gmail'],
       ['transfer', ICONS.transfer, 'Transfer Saldo', 'Pindah dana antar rekening'],
       ['inst', ICONS.inst, 'Cicilan Pinjaman', 'Catat kredit / cicilan bulanan'],
       ['sav', ICONS.sav, 'Tabungan Impian', 'Buat pos target atau alokasi tabungan'],
@@ -530,8 +809,8 @@ function addSheetHtml() {
     </div>`;
   }
 
-  const titles = { trx: editing ? 'Edit Transaksi' : 'Catat Transaksi', transfer: 'Transfer Antar Rekening', inst: editing ? 'Edit Cicilan' : 'Tambah Cicilan', sav: editing ? 'Edit Tabungan' : 'Target Tabungan Baru', accs: editing ? 'Edit Rekening' : 'Tambah Rekening', budget: editing ? 'Edit Budget' : 'Atur Batas Budget', recurring: editing ? 'Edit Transaksi Rutin' : 'Transaksi Rutin Baru' };
-  const needsAcc = (addMode === 'trx' || addMode === 'inst' || addMode === 'recurring') && !S.acc.length;
+  const titles: Record<string, string> = { trx: editing ? 'Edit Transaksi' : 'Catat Transaksi', gmail: 'Scan Pengeluaran Gmail', transfer: 'Transfer Antar Rekening', inst: editing ? 'Edit Cicilan' : 'Tambah Cicilan', sav: editing ? 'Edit Tabungan' : 'Target Tabungan Baru', accs: editing ? 'Edit Rekening' : 'Tambah Rekening', budget: editing ? 'Edit Budget' : 'Atur Batas Budget', recurring: editing ? 'Edit Transaksi Rutin' : 'Transaksi Rutin Baru' };
+  const needsAcc = (addMode === 'trx' || addMode === 'inst' || addMode === 'recurring' || addMode === 'gmail') && !S.acc.length;
   const needs2Acc = addMode === 'transfer' && S.acc.length < 2;
   let body;
   const accSel = (id: string, selId?: string | null) => `<select id="${id}">${S.acc.map(a => `<option value="${a.id}" ${selId === a.id ? 'selected' : ''}>${esc(a.name)} (Saldo: ${rp(accBal(a))})</option>`).join('')}</select>`;
@@ -635,6 +914,67 @@ function addSheetHtml() {
         <button style="width:100%;margin-top:8px" onclick="addRecurring('qr_')">${ed ? 'Simpan Perubahan' : 'Simpan Transaksi Rutin'}</button>
         ${ed ? `<button class="ghost danger" style="width:100%;margin-top:6px" onclick="del('recurring','${ed.id}');toggleAddSheet(false)">Hapus</button>` : ''}`;
     }
+  } else if (addMode === 'gmail') {
+    const selectedCount = GMAIL_CANDIDATES.filter(c => c.selected).length;
+    const originUrl = typeof window !== 'undefined' ? window.location.origin : 'https://money-track3.vercel.app';
+    body = !GOOGLE_CLIENT_ID ? `
+      <div class="gmail-setup-box">
+        <b>Hubungkan Google Gmail (Read-Only)</b>
+        <p style="margin:6px 0">Agar Duitku bisa membaca notifikasi transaksi bank/e-wallet dari Gmail Anda secara aman langsung di browser:</p>
+        <ol style="margin:6px 0;padding-left:18px">
+          <li>Buka <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color:var(--main);font-weight:600">Google Cloud Console</a> & aktifkan <b>Gmail API</b>.</li>
+          <li>Buat <b>OAuth 2.0 Client ID</b> (Web application) & tambahkan origin:<br><code>${esc(originUrl)}</code></li>
+          <li>Tambahkan email Gmail Anda ke <b>Test Users</b> di OAuth Consent Screen, lalu tempel Client ID di bawah.</li>
+        </ol>
+      </div>
+      <label class="field-label" for="gm_cid">Google OAuth Client ID</label>
+      <input id="gm_cid" placeholder="xxxx.apps.googleusercontent.com" value="${esc(GOOGLE_CLIENT_ID)}">
+      <button style="width:100%;margin-top:8px" onclick="saveGoogleClientId(v('gm_cid'))">Simpan & Lanjutkan</button>
+    ` : `
+      <div class="row" style="margin-bottom:8px">
+        <div style="flex:1">
+          <label class="field-label" for="gm_days" style="margin-top:0">Rentang Email</label>
+          <select id="gm_days" onchange="setGmailDays(+this.value)" style="margin:2px 0">
+            <option value="7" ${GMAIL_DAYS === 7 ? 'selected' : ''}>7 hari terakhir</option>
+            <option value="30" ${GMAIL_DAYS === 30 ? 'selected' : ''}>30 hari terakhir</option>
+            <option value="90" ${GMAIL_DAYS === 90 ? 'selected' : ''}>90 hari terakhir</option>
+          </select>
+        </div>
+        <div style="flex:1">
+          <label class="field-label" for="gm_acc" style="margin-top:0">Simpan ke Rekening</label>
+          ${accSel('gm_acc')}
+        </div>
+      </div>
+      <button style="width:100%" onclick="connectAndScanGmail()" ${GMAIL_SCANNING ? 'disabled' : ''}>
+        ${GMAIL_SCANNING ? 'Memindai Gmail...' : (GMAIL_ACCESS_TOKEN ? 'Pindai Ulang Email Transaksi' : 'Hubungkan & Pindai Gmail')}
+      </button>
+      ${GMAIL_STATUS_MSG ? `<div class="mute" style="margin-top:10px">${esc(GMAIL_STATUS_MSG)}</div>` : ''}
+      ${GMAIL_CANDIDATES.length ? `
+        <div class="gmail-list">
+          ${GMAIL_CANDIDATES.map((c, idx) => `
+            <label class="gmail-item ${c.selected ? 'selected' : ''}">
+              <input type="checkbox" ${c.selected ? 'checked' : ''} onchange="toggleGmailCandidate(${idx})">
+              <div style="flex:1;min-width:0">
+                <div class="row" style="gap:6px">
+                  <b style="font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.note)}</b>
+                  <b class="${c.type === 'income' ? 'in' : 'out'}" style="font-size:13px;white-space:nowrap">${c.type === 'income' ? '+' : '-'}${rp(c.amount)}</b>
+                </div>
+                <div class="mute" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(c.subject)}</div>
+                <div style="display:flex;align-items:center;gap:6px;margin-top:4px;flex-wrap:wrap">
+                  <span class="pill-badge" style="font-size:10.5px;padding:2px 8px">${esc(c.category)}</span>
+                  <span class="mute" style="font-size:10.5px">${c.date}</span>
+                  ${c.alreadyImported ? '<span class="gmail-badge-done">Sudah dicatat</span>' : ''}
+                </div>
+              </div>
+            </label>
+          `).join('')}
+        </div>
+        <button style="width:100%;margin-top:4px" onclick="importSelectedGmail()" ${selectedCount ? '' : 'disabled'}>
+          Simpan Terpilih (${selectedCount} Transaksi)
+        </button>
+      ` : ''}
+      <button type="button" class="ghost" style="width:100%;margin-top:8px;font-size:12px" onclick="saveGoogleClientId('')">Ganti Google Client ID</button>
+    `;
   } else {
     const ed = editing && editing.table === 'accounts' ? S.acc.find(x => x.id === editing.id) : null;
     body = `<input id="qa_name" placeholder="Nama rekening / dompet (BCA, Mandiri, Dompet...)" value="${ed ? esc(ed.name) : ''}">
@@ -873,6 +1213,9 @@ function accountHtml() {
     <div class="mute" style="font-size:11.5px;margin-bottom:6px">Dapatkan API Key <b>Gratis</b> di <a href="https://aistudio.google.com" target="_blank" style="color:var(--main)">aistudio.google.com</a> untuk hasil scan struk 100% akurat:</div>
     <input id="pf_gemini" placeholder="Masukkan Gemini API Key (AIzaSy...)" value="${esc(GEMINI_API_KEY)}">
     <button style="width:100%;margin-top:4px;background:var(--card-subtle);color:var(--ink)" onclick="saveGeminiKey(v('pf_gemini'))">Simpan API Key Gemini</button>
+    <div class="mute" style="margin:18px 0 6px">Integrasi Gmail Scanner (Google OAuth Client ID)</div>
+    <input id="pf_gclient" placeholder="xxxx.apps.googleusercontent.com" value="${esc(GOOGLE_CLIENT_ID)}">
+    <button style="width:100%;margin-top:4px;background:var(--card-subtle);color:var(--ink)" onclick="saveGoogleClientId(v('pf_gclient'))">Simpan Google Client ID</button>
     <div class="mute" style="margin:18px 0 6px">Keamanan Password</div>
     <input id="pf_pw1" type="password" placeholder="Password baru (min. 6 karakter)" autocomplete="new-password">
     <input id="pf_pw2" type="password" placeholder="Ulangi password baru" autocomplete="new-password">
@@ -1481,7 +1824,13 @@ function trx() {
 
   const hasAdvFilter = Boolean(f.cat || f.from || f.to);
 
-  return `<h1>Riwayat Transaksi</h1>
+  return `<div class="row" style="margin:16px 0 12px">
+    <h1 style="margin:0;padding:0">Riwayat Transaksi</h1>
+    <button type="button" class="outline" style="padding:7px 12px;font-size:12px;border-radius:999px" onclick="goAdd('gmail')">
+      <span style="width:14px;height:14px;display:flex">${ICONS.mail}</span>
+      <span>Scan Gmail</span>
+    </button>
+  </div>
   <div class="card">
     <div class="search-wrap">
       <span class="search-ic">${ICONS.search}</span>
@@ -2626,7 +2975,8 @@ function bindWindowGlobals() {
     openSavModal, execSavMove, submitSavMove: execSavMove, filterByAcc,
     uploadProfilePhoto, setPresetAvatar, removeAvatar, saveUsername, changePassword,
     logout, login, signup, sendReset, finishRecovery, toggleForgot,
-    promptGeminiKey, saveGeminiKey, scanReceipt, printMonthlyReport, closePrintModal,
+    promptGeminiKey, saveGeminiKey, saveGoogleClientId, setGmailDays, connectAndScanGmail, toggleGmailCandidate, importSelectedGmail,
+    scanReceipt, printMonthlyReport, closePrintModal,
     openReportInNewTab: () => (window as any).openReportInNewTab && (window as any).openReportInNewTab(),
     exportXlsx, importCsv, downloadSampleCsv, exportBackupJson, restoreBackupJson,
     setTxPreset, setTxTypeFilter, clearSearchInput,
@@ -2719,6 +3069,11 @@ declare global {
     toggleForgot: (v: boolean) => void;
     promptGeminiKey: () => void;
     saveGeminiKey: (key: string) => void;
+    saveGoogleClientId: (cid: string) => void;
+    setGmailDays: (days: number) => void;
+    connectAndScanGmail: (days?: number) => void;
+    toggleGmailCandidate: (idx: number) => void;
+    importSelectedGmail: () => void;
     scanReceipt: (file: File, p?: string) => void;
     printMonthlyReport: (m?: string) => void;
     closePrintModal: () => void;
