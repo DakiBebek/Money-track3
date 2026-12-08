@@ -1227,40 +1227,48 @@ function home() {
       </div>
     </div>
 
-    <!-- Balance Card (Fintech Card Style) -->
-    <div class="fin-card">
-      <div class="fin-card-top">
-        <span class="fin-card-label">Total Saldo Likuid</span>
-        <div class="fin-month-bar">
-          <button class="fin-month-nav" onclick="changeMonth(-1)" title="Bulan Sebelumnya">${ICONS.chevronLeft}</button>
-          <label class="fin-month-pill">${label}
-            <input type="month" value="${m}" onchange="pickMonth(this)">
-          </label>
-          <button class="fin-month-nav" onclick="changeMonth(1)" ${m >= thisMonth ? 'disabled' : ''} title="Bulan Berikutnya">${ICONS.chevronRight}</button>
+    <!-- Balance Card (Glassmorphism Credit Card Style) -->
+    <div class="fin-card-shell">
+      <div class="fin-card">
+        <div class="fin-card-top">
+          <div class="fin-card-brand">
+            <div class="fin-emv-chip" aria-hidden="true"></div>
+            <span class="fin-contactless" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 0-1.1"/><path d="M8.5 15a7.5 7.5 0 0 1 0-6"/><path d="M12 17.5a4 4 0 0 1 0-11"/><path d="M15.5 19.5a1 1 0 0 1 0-15" opacity="0.65"/></svg>
+            </span>
+            <span class="fin-card-label">Saldo Likuid</span>
+          </div>
+          <div class="fin-month-bar">
+            <button class="fin-month-nav" onclick="changeMonth(-1)" title="Bulan Sebelumnya">${ICONS.chevronLeft}</button>
+            <label class="fin-month-pill">${label}
+              <input type="month" value="${m}" onchange="pickMonth(this)">
+            </label>
+            <button class="fin-month-nav" onclick="changeMonth(1)" ${m >= thisMonth ? 'disabled' : ''} title="Bulan Berikutnya">${ICONS.chevronRight}</button>
+          </div>
         </div>
-      </div>
 
-      ${m !== thisMonth ? `<div class="mute" style="margin-bottom:8px;font-size:11.5px;color:rgba(255,255,255,0.7)">Periode lampau · <a href="#" onclick="S.month='${thisMonth}';render();return false" style="color:#fff;text-decoration:underline">Kembali ke bulan ini</a></div>` : ''}
+        ${m !== thisMonth ? `<div class="mute" style="margin-bottom:8px;font-size:11.5px;color:rgba(255,255,255,0.75)">Periode lampau · <a href="#" onclick="S.month='${thisMonth}';render();return false" style="color:#fff;text-decoration:underline">Kembali ke bulan ini</a></div>` : ''}
 
-      <div class="fin-balance-num">${rp(total)}</div>
+        <div class="fin-balance-num">${rp(total)}</div>
 
-      ${savTotalVal > 0 ? `
-        <div class="fin-sav-tag" onclick="S.tab='sav';render()" title="Buka Tabungan">
-          <span class="fin-sav-ic">${ICONS.sav}</span>
-          <span>Tabungan Terpisah: <b>${rp(savTotalVal)}</b></span>
-          <span class="fin-sav-arrow">${ICONS.chevronRight}</span>
-        </div>
-      ` : ''}
+        ${savTotalVal > 0 ? `
+          <div class="fin-sav-tag" onclick="S.tab='sav';render()" title="Buka Tabungan">
+            <span class="fin-sav-ic">${ICONS.sav}</span>
+            <span>Tabungan Terpisah: <b>${rp(savTotalVal)}</b></span>
+            <span class="fin-sav-arrow">${ICONS.chevronRight}</span>
+          </div>
+        ` : ''}
 
-      <div class="fin-flows-row">
-        <div class="fin-flow-col in-col">
-          <span class="fin-flow-lbl">Pemasukan</span>
-          <b class="fin-flow-val">+${rp(inc)}</b>
-        </div>
-        <div class="fin-flow-divider"></div>
-        <div class="fin-flow-col out-col">
-          <span class="fin-flow-lbl">Pengeluaran</span>
-          <b class="fin-flow-val">-${rp(exp)}</b>
+        <div class="fin-flows-row">
+          <div class="fin-flow-col in-col">
+            <span class="fin-flow-lbl">Pemasukan</span>
+            <b class="fin-flow-val">+${rp(inc)}</b>
+          </div>
+          <div class="fin-flow-divider"></div>
+          <div class="fin-flow-col out-col">
+            <span class="fin-flow-lbl">Pengeluaran</span>
+            <b class="fin-flow-val">-${rp(exp)}</b>
+          </div>
         </div>
       </div>
     </div>
