@@ -905,6 +905,17 @@ async function run(p) {
 }
 
 async function boot() {
+  if (typeof window !== 'undefined') {
+    const hash = window.location.hash || '';
+    const search = window.location.search || '';
+    if (hash.includes('type=recovery') || search.includes('type=recovery')) {
+      showRecovery = true;
+    }
+  }
+  if (showRecovery) {
+    authView();
+    return;
+  }
   const hasCache = loadFromLocalCache();
   if (hasCache) {
     render();
@@ -912,6 +923,10 @@ async function boot() {
   }
   try {
     const { data: { session } } = await sb.auth.getSession();
+    if (showRecovery) {
+      authView();
+      return;
+    }
     if (session) { 
       CURRENT_USER = session.user; 
       load(); 
@@ -1012,13 +1027,18 @@ function authView() {
 }
 
 function recoveryHtml() {
-  return `<div class="wrap" style="padding-top:40px">
-    <h1>Atur Kata Sandi Baru</h1>
+  return `<div class="wrap" style="padding-top:48px;max-width:440px;margin:0 auto">
+    <div style="text-align:center;margin-bottom:24px">
+      <img src="icon-192.png" alt="Duitku Logo" style="width:56px;height:56px;border-radius:14px;box-shadow:0 8px 24px rgba(57,86,245,0.25);margin-bottom:10px;display:inline-block">
+      <h1 style="padding:0;margin:0 0 6px">Atur Kata Sandi Baru</h1>
+      <div class="mute">Link reset terverifikasi. Masukkan kata sandi baru Anda.</div>
+    </div>
     <div class="card">
-      <div class="mute" style="margin-bottom:12px">Link reset terverifikasi. Masukkan kata sandi baru Anda:</div>
-      <input id="rc_pw1" type="password" placeholder="Password baru (min. 6 karakter)" autocomplete="new-password">
-      <input id="rc_pw2" type="password" placeholder="Ulangi password baru" autocomplete="new-password">
-      <button style="width:100%;margin-top:10px" onclick="finishRecovery()">Simpan Password Baru</button>
+      <label class="field-label" for="rc_pw1">Password Baru</label>
+      <input id="rc_pw1" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password" onkeydown="if(event.key==='Enter')document.getElementById('rc_pw2')?.focus()">
+      <label class="field-label" for="rc_pw2">Ulangi Password Baru</label>
+      <input id="rc_pw2" type="password" placeholder="Ketik ulang password baru" autocomplete="new-password" onkeydown="if(event.key==='Enter')finishRecovery()">
+      <button style="width:100%;margin-top:12px" onclick="finishRecovery()">Simpan Password Baru</button>
     </div>
   </div>`;
 }
@@ -1026,7 +1046,8 @@ function recoveryHtml() {
 async function sendReset() {
   const email = v('fp_email').trim();
   if (!email) return alert('Isi email kamu.');
-  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
+  const redirectUrl = window.location.origin + '/';
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: redirectUrl });
   if (error) return alert(error.message);
   toast('Link reset sudah dikirim. Cek inbox (atau folder spam).', 'success');
   showForgot = false; 
@@ -1039,7 +1060,10 @@ async function finishRecovery() {
   if (p1 !== p2) return alert('Konfirmasi password tidak cocok.');
   const { error } = await sb.auth.updateUser({ password: p1 });
   if (error) return alert(error.message);
-  showRecovery = false; toast('Password berhasil diganti. Anda sudah masuk.', 'success'); load();
+  showRecovery = false;
+  if (typeof history !== 'undefined') history.replaceState(null, '', window.location.pathname);
+  toast('Password berhasil diganti. Anda sudah masuk.', 'success');
+  load();
 }
 
 function needCred(): boolean {
@@ -1108,7 +1132,7 @@ const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&a
 
 // ====== RENDER UI UTAMA ======
 function render() {
-  if (!CURRENT_USER && !S.acc.length && !loadFromLocalCache()) {
+  if (showRecovery || (!CURRENT_USER && !S.acc.length && !loadFromLocalCache())) {
     authView();
     return;
   }
