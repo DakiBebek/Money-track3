@@ -23,6 +23,7 @@
   --hero-mute: #94a3b8;
   --hero-chip: rgba(255, 255, 255, 0.12);
   --hero-chip-hover: rgba(255, 255, 255, 0.2);
+  --nav-bg: rgba(255, 255, 255, 0.9);
   --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
   --shadow-md: 0 4px 8px -1px rgba(15, 23, 42, 0.06), 0 2px 4px -2px rgba(15, 23, 42, 0.04);
   --shadow-lg: 0 12px 20px -3px rgba(15, 23, 42, 0.09);
@@ -59,6 +60,7 @@
     --hero2: #090d16;
     --hero-chip: rgba(255, 255, 255, 0.08);
     --hero-chip-hover: rgba(255, 255, 255, 0.15);
+    --nav-bg: rgba(19, 27, 46, 0.9);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.5);
   }
@@ -66,16 +68,22 @@
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { scroll-behavior: smooth; }
+::selection { background: var(--main-light); color: var(--main); }
 body {
   margin: 0;
   background: var(--bg);
   color: var(--ink);
   font: 14.5px/1.55 var(--font);
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  caret-color: var(--main);
   padding-bottom: 96px;
   min-height: 100vh;
   transition: background 0.25s ease, color 0.25s ease;
   overflow-x: hidden;
+}
+:focus-visible {
+  outline: 2px solid var(--main);
+  outline-offset: 2px;
 }
 
 main { max-width: 620px; margin: 0 auto; position: relative; }
@@ -300,19 +308,21 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
 
 /* Balance Card (Refined Fintech Card) */
 .fin-card {
-  background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
-  color: #ffffff;
+  background: linear-gradient(145deg, var(--hero1) 0%, var(--hero2) 100%);
+  color: var(--hero-ink);
   border-radius: 20px;
   padding: 22px 20px 18px;
   margin-bottom: 16px;
-  box-shadow: 0 8px 24px -4px rgba(15, 23, 42, 0.14), 0 2px 6px -1px rgba(15, 23, 42, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 26px -4px rgba(15, 23, 42, 0.18), 0 2px 6px -1px rgba(15, 23, 42, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   position: relative;
 }
 .fin-card-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-bottom: 8px;
 }
 .fin-card-label {
@@ -320,7 +330,7 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: var(--hero-mute);
 }
 .fin-month-bar {
   display: flex;
@@ -716,15 +726,12 @@ nav {
   display: flex;
   align-items: center;
   justify-content: space-around;
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--nav-bg);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-top: 1px solid var(--line);
   padding: 6px 12px calc(6px + env(safe-area-inset-bottom, 0px));
   z-index: 30;
-}
-@media (prefers-color-scheme: dark) {
-  nav { background: rgba(19, 27, 46, 0.9); }
 }
 
 nav button {
@@ -916,8 +923,9 @@ nav button.fab:active {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  margin-bottom: 12px;
+  margin: 14px 0 8px;
   font-size: 12px;
+  gap: 8px;
 }
 .cur-bar select {
   width: auto;
@@ -1254,6 +1262,18 @@ html.no-splash #splash-screen {
   transition: background 0.15s ease;
   position: relative;
 }
+.txitem {
+  min-width: 0;
+}
+.txitem > div:last-child {
+  min-width: 0;
+  overflow: hidden;
+}
+.tx-title-line {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .tx-row:not(:last-child) {
   border-bottom: 1px solid var(--line);
 }
@@ -1262,6 +1282,76 @@ html.no-splash #splash-screen {
 }
 .tx-row:active {
   background: var(--card-hover);
+}
+
+/* Form Field Labels & Search */
+.field-label {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--mute);
+  margin: 10px 2px 2px;
+  letter-spacing: 0.01em;
+}
+.search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.search-wrap .search-ic {
+  position: absolute;
+  left: 13px;
+  width: 16px;
+  height: 16px;
+  color: var(--mute);
+  pointer-events: none;
+  display: flex;
+}
+.search-wrap input {
+  padding-left: 38px;
+}
+.filter-advanced {
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.filter-advanced summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 2px;
+  user-select: none;
+}
+.filter-advanced summary::-webkit-details-marker { display: none; }
+.filter-advanced summary:hover { color: var(--ink); }
+.filter-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--main);
+  margin-left: 6px;
+  vertical-align: middle;
+}
+
+@media (max-width: 400px) {
+  .actions-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .action-btn {
+    padding: 10px 6px;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+  .fin-balance-num {
+    font-size: 27px;
+  }
 }
 
 /* Category Quick Chip Enhanced */
@@ -1377,15 +1467,6 @@ html.no-splash #splash-screen {
   position: relative;
   overflow: hidden;
   box-shadow: var(--shadow-sm);
-}
-.insights-card::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 4px;
-  height: 100%;
-  background: linear-gradient(to bottom, var(--main), var(--main2));
 }
 .insights-icon {
   width: 32px;

@@ -310,19 +310,20 @@ function computeBalances() {
   });
 }
 
-const THEMES: Record<string, { label: string; swatch: string; vars: Record<string, string> }> = {
-  modern: { label: 'Modern (Indigo)', swatch: '#2563eb', vars: { '--bg': '#f8fafc', '--card': '#ffffff', '--card-subtle': '#f1f5f9', '--ink': '#0f172a', '--mute': '#64748b', '--line': '#e2e8f0', '--main': '#2563eb', '--main2': '#1d4ed8', '--main-light': '#eff6ff', '--in': '#059669', '--out': '#e11d48', '--hero1': '#1e3a8a', '--hero2': '#0f172a', '--hero-ink': '#fff', '--hero-mute': '#94a3b8', '--hero-chip': 'rgba(255,255,255,.12)' } },
-  klasik: { label: 'Klasik (Emerald)', swatch: '#059669', vars: { '--bg': '#f4f6f4', '--card': '#ffffff', '--card-subtle': '#e9eee9', '--ink': '#14241a', '--mute': '#536b5c', '--line': '#d8e2da', '--main': '#059669', '--main2': '#047857', '--main-light': '#ecfdf5', '--in': '#059669', '--out': '#dc2626', '--hero1': '#065f46', '--hero2': '#022c22', '--hero-ink': '#fff', '--hero-mute': '#a7f3d0', '--hero-chip': 'rgba(255,255,255,.12)' } },
-  gelap: { label: 'Gelap (Obsidian)', swatch: '#6366f1', vars: { '--bg': '#090d16', '--card': '#131b2e', '--card-subtle': '#1a243d', '--ink': '#f1f5f9', '--mute': '#8192a9', '--line': '#1e293b', '--main': '#6366f1', '--main2': '#4f46e5', '--main-light': 'rgba(99,102,241,.18)', '--in': '#10b981', '--out': '#f43f5e', '--hero1': '#312e81', '--hero2': '#090d16', '--hero-ink': '#fff', '--hero-mute': '#94a3b8', '--hero-chip': 'rgba(255,255,255,.08)' } },
-  sunset: { label: 'Senja (Rose Sunset)', swatch: '#e11d48', vars: { '--bg': '#fff5f5', '--card': '#ffffff', '--card-subtle': '#ffe4e6', '--ink': '#1c1917', '--mute': '#78716c', '--line': '#fecdd3', '--main': '#e11d48', '--main2': '#be123c', '--main-light': '#ffe4e6', '--in': '#059669', '--out': '#e11d48', '--hero1': '#881337', '--hero2': '#4c0519', '--hero-ink': '#fff', '--hero-mute': '#fecdd3', '--hero-chip': 'rgba(255,255,255,.15)' } },
-  ocean: { label: 'Samudra (Deep Ocean)', swatch: '#0284c7', vars: { '--bg': '#f0f9ff', '--card': '#ffffff', '--card-subtle': '#e0f2fe', '--ink': '#082f49', '--mute': '#64748b', '--line': '#bae6fd', '--main': '#0284c7', '--main2': '#0369a1', '--main-light': '#e0f2fe', '--in': '#059669', '--out': '#e11d48', '--hero1': '#075985', '--hero2': '#0c4a6e', '--hero-ink': '#fff', '--hero-mute': '#bae6fd', '--hero-chip': 'rgba(255,255,255,.15)' } },
-  oled: { label: 'OLED (True Black)', swatch: '#000000', vars: { '--bg': '#000000', '--card': '#09090b', '--card-subtle': '#18181b', '--ink': '#fafafa', '--mute': '#a1a1aa', '--line': '#27272a', '--main': '#3b82f6', '--main2': '#60a5fa', '--main-light': 'rgba(59,130,246,.18)', '--in': '#10b981', '--out': '#f43f5e', '--hero1': '#09090b', '--hero2': '#000000', '--hero-ink': '#fff', '--hero-mute': '#a1a1aa', '--hero-chip': 'rgba(255,255,255,.10)' } },
+const THEMES: Record<string, { label: string; swatch: string; isDark?: boolean; vars: Record<string, string> }> = {
+  modern: { label: 'Modern (Indigo)', swatch: '#2563eb', vars: { '--bg': '#f8fafc', '--card': '#ffffff', '--card-subtle': '#f1f5f9', '--card-hover': '#e2e8f0', '--ink': '#0f172a', '--ink-secondary': '#334155', '--mute': '#64748b', '--line': '#e2e8f0', '--line-strong': '#cbd5e1', '--main': '#2563eb', '--main2': '#1d4ed8', '--main-light': '#eff6ff', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#e11d48', '--out-bg': '#fff1f2', '--hero1': '#1e3a8a', '--hero2': '#0f172a', '--hero-ink': '#fff', '--hero-mute': '#94a3b8', '--hero-chip': 'rgba(255,255,255,.12)', '--nav-bg': 'rgba(255,255,255,0.9)' } },
+  klasik: { label: 'Klasik (Emerald)', swatch: '#059669', vars: { '--bg': '#f4f6f4', '--card': '#ffffff', '--card-subtle': '#e9eee9', '--card-hover': '#dce5dd', '--ink': '#14241a', '--ink-secondary': '#2d4737', '--mute': '#536b5c', '--line': '#d8e2da', '--line-strong': '#b8cabd', '--main': '#059669', '--main2': '#047857', '--main-light': '#ecfdf5', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#dc2626', '--out-bg': '#fef2f2', '--hero1': '#065f46', '--hero2': '#022c22', '--hero-ink': '#fff', '--hero-mute': '#a7f3d0', '--hero-chip': 'rgba(255,255,255,.12)', '--nav-bg': 'rgba(255,255,255,0.9)' } },
+  gelap: { label: 'Gelap (Obsidian)', swatch: '#6366f1', isDark: true, vars: { '--bg': '#090d16', '--card': '#131b2e', '--card-subtle': '#1a243d', '--card-hover': '#22304e', '--ink': '#f1f5f9', '--ink-secondary': '#cbd5e1', '--mute': '#8192a9', '--line': '#1e293b', '--line-strong': '#334155', '--main': '#6366f1', '--main2': '#4f46e5', '--main-light': 'rgba(99,102,241,.18)', '--in': '#10b981', '--in-bg': 'rgba(16,185,129,0.14)', '--out': '#f43f5e', '--out-bg': 'rgba(244,63,94,0.14)', '--hero1': '#312e81', '--hero2': '#090d16', '--hero-ink': '#fff', '--hero-mute': '#94a3b8', '--hero-chip': 'rgba(255,255,255,.08)', '--nav-bg': 'rgba(19,27,46,0.92)' } },
+  sunset: { label: 'Senja (Rose Sunset)', swatch: '#e11d48', vars: { '--bg': '#fff5f5', '--card': '#ffffff', '--card-subtle': '#ffe4e6', '--card-hover': '#fecdd3', '--ink': '#1c1917', '--ink-secondary': '#44403c', '--mute': '#78716c', '--line': '#fecdd3', '--line-strong': '#fda4af', '--main': '#e11d48', '--main2': '#be123c', '--main-light': '#ffe4e6', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#e11d48', '--out-bg': '#fff1f2', '--hero1': '#881337', '--hero2': '#4c0519', '--hero-ink': '#fff', '--hero-mute': '#fecdd3', '--hero-chip': 'rgba(255,255,255,.15)', '--nav-bg': 'rgba(255,255,255,0.9)' } },
+  ocean: { label: 'Samudra (Deep Ocean)', swatch: '#0284c7', vars: { '--bg': '#f0f9ff', '--card': '#ffffff', '--card-subtle': '#e0f2fe', '--card-hover': '#bae6fd', '--ink': '#082f49', '--ink-secondary': '#0c4a6e', '--mute': '#64748b', '--line': '#bae6fd', '--line-strong': '#7dd3fc', '--main': '#0284c7', '--main2': '#0369a1', '--main-light': '#e0f2fe', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#e11d48', '--out-bg': '#fff1f2', '--hero1': '#075985', '--hero2': '#0c4a6e', '--hero-ink': '#fff', '--hero-mute': '#bae6fd', '--hero-chip': 'rgba(255,255,255,.15)', '--nav-bg': 'rgba(255,255,255,0.9)' } },
+  oled: { label: 'OLED (True Black)', swatch: '#000000', isDark: true, vars: { '--bg': '#000000', '--card': '#09090b', '--card-subtle': '#18181b', '--card-hover': '#27272a', '--ink': '#fafafa', '--ink-secondary': '#d4d4d8', '--mute': '#a1a1aa', '--line': '#27272a', '--line-strong': '#3f3f46', '--main': '#3b82f6', '--main2': '#60a5fa', '--main-light': 'rgba(59,130,246,.18)', '--in': '#10b981', '--in-bg': 'rgba(16,185,129,0.14)', '--out': '#f43f5e', '--out-bg': 'rgba(244,63,94,0.14)', '--hero1': '#18181b', '--hero2': '#000000', '--hero-ink': '#fff', '--hero-mute': '#a1a1aa', '--hero-chip': 'rgba(255,255,255,.10)', '--nav-bg': 'rgba(9,9,11,0.92)' } },
 };
 
 let CURRENT_THEME = 'modern';
 function applyTheme(name: string) {
   const t = THEMES[name]; if (!t) return;
   CURRENT_THEME = name;
+  document.documentElement.setAttribute('data-theme', t.isDark ? 'dark' : 'light');
   Object.entries(t.vars).forEach(([k, val]) => document.documentElement.style.setProperty(k, String(val)));
   try { localStorage.setItem('theme', name); } catch (e) {}
 }
@@ -569,14 +570,18 @@ function addSheetHtml() {
         </button>
       </div>
       ${accSel('qt_acc', ed ? ed.account_id : null)}
-      <input id="qt_amt" type="text" inputmode="numeric" placeholder="Jumlah (${CUR}), cth: 50.000" value="${ed ? toCurVal(ed.amount) : ''}">
-      <input id="qt_cat" placeholder="Kategori (makan, gaji, transport, tagihan...)" value="${ed ? esc(ed.category || '') : ''}">
+      <label class="field-label" for="qt_amt">Jumlah (${CUR})</label>
+      <input id="qt_amt" type="text" inputmode="numeric" placeholder="Cth: 50.000 atau 25000+15000" value="${ed ? toCurVal(ed.amount) : ''}">
+      <label class="field-label" for="qt_cat">Kategori</label>
+      <input id="qt_cat" placeholder="Makan, gaji, transport, tagihan..." value="${ed ? esc(ed.category || '') : ''}">
       <div class="chips-scroll">
         ${QUICK_CATS.map(c => `<span class="cat-chip ${ed && ed.category === c ? 'active' : ''}" onclick="pickCat('${c}','qt_cat',this)">${catIcon(c)} ${c}</span>`).join('')}
       </div>
-      <input id="qt_note" placeholder="Catatan tambahan (opsional)" value="${ed ? esc(ed.note || '') : ''}">
+      <label class="field-label" for="qt_note">Catatan (opsional)</label>
+      <input id="qt_note" placeholder="Toko, keterangan, dll." value="${ed ? esc(ed.note || '') : ''}">
+      <label class="field-label" for="qt_date">Tanggal Transaksi</label>
       <input id="qt_date" type="date" value="${ed ? ed.date : today()}">
-      <button style="width:100%;margin-top:8px" onclick="addTx('qt_')">${ed ? 'Simpan Perubahan' : 'Simpan Transaksi'}</button>
+      <button style="width:100%;margin-top:10px" onclick="addTx('qt_')">${ed ? 'Simpan Perubahan' : 'Simpan Transaksi'}</button>
       ${ed ? `
         <button type="button" class="outline" style="width:100%;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:6px" onclick="duplicateTx('${ed.id}')"><span style="width:14px;height:14px;display:flex">${ICONS.copy}</span> Duplikat Jadi Transaksi Baru</button>
         <button class="ghost danger" style="width:100%;margin-top:6px" onclick="del('transactions','${ed.id}');toggleAddSheet(false)">Hapus Transaksi Ini</button>
@@ -976,9 +981,9 @@ function authView() {
   safeDismissSplash();
   if (showRecovery) { $('app').innerHTML = recoveryHtml(); return; }
   $('app').innerHTML = `
-  <div style="position:absolute;top:16px;right:16px">${userAvatarBtn(28)} ${gearBtn()}</div>
+  <div style="position:absolute;top:16px;right:16px">${gearBtn()}</div>
   ${themeSheetHtml()}
-  <div class="wrap" style="padding-top:40px">
+  <div class="wrap" style="padding-top:48px;max-width:440px;margin:0 auto">
     <div style="text-align:center;margin-bottom:28px">
       <img src="icon-192.png" alt="Duitku Logo" style="width:64px;height:64px;border-radius:16px;box-shadow:0 8px 24px rgba(57,86,245,0.25);margin-bottom:12px;display:inline-block">
       <h1 style="padding:0;margin:0 0 6px">Duitku</h1>
@@ -986,16 +991,19 @@ function authView() {
     </div>
     <div class="card">
       ${showForgot ? `
-        <div class="mute" style="margin-bottom:12px">Ketik alamat email Anda untuk menerima link reset kata sandi:</div>
-        <input id="fp_email" type="email" placeholder="Email Anda" autocomplete="email">
+        <div class="mute" style="margin-bottom:10px">Ketik alamat email Anda untuk menerima link reset kata sandi:</div>
+        <label class="field-label" for="fp_email">Email Terdaftar</label>
+        <input id="fp_email" type="email" placeholder="nama@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')sendReset()">
         <button style="width:100%;margin-top:10px" onclick="sendReset()">Kirim Link Reset</button>
         <button class="ghost" style="width:100%;margin-top:8px" onclick="toggleForgot(false)">‹ Kembali ke Halaman Masuk</button>
       ` : `
-        <input id="em" type="email" placeholder="Email terdaftar" autocomplete="email">
-        <input id="pw" type="password" placeholder="Kata sandi (min. 6 karakter)" autocomplete="current-password">
-        <div class="row" style="margin-top:12px">
+        <label class="field-label" for="em">Email</label>
+        <input id="em" type="email" placeholder="nama@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')document.getElementById('pw')?.focus()">
+        <label class="field-label" for="pw">Kata Sandi</label>
+        <input id="pw" type="password" placeholder="Minimal 6 karakter" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+        <div class="row" style="margin-top:14px">
           <button style="flex:1" onclick="login()">Masuk</button>
-          <button class="ghost" style="color:var(--main)" onclick="signup()">Daftar Baru</button>
+          <button class="outline" style="flex:1" onclick="signup()">Daftar Baru</button>
         </div>
         <button class="ghost" style="width:100%;margin-top:10px" onclick="toggleForgot(true)">Lupa password?</button>
       `}
@@ -1126,9 +1134,9 @@ function onboardCard() {
   let dismissed = false;
   try { dismissed = localStorage.getItem('onboarded') === '1'; } catch (e) {}
   if (dismissed || S.acc.length) return '';
-  return `<div class="card" style="border-left: 4px solid var(--main)">
-    <b>Selamat datang di Duitku</b>
-    <div class="mute" style="margin:6px 0 10px">Mulai kelola keuangan dengan menekan tombol <b>+</b> di bawah untuk menambahkan rekening atau dompet pertama Anda.</div>
+  return `<div class="card" style="background:var(--main-light);border-color:var(--main)">
+    <b style="color:var(--main)">Selamat datang di Duitku</b>
+    <div class="mute" style="margin:6px 0 10px;color:var(--ink-secondary)">Mulai kelola keuangan dengan menekan tombol <b>+</b> di bawah untuk menambahkan rekening atau dompet pertama Anda.</div>
     <button class="ghost" style="padding-left:0;color:var(--main)" onclick="dismissOnboard()">Saya mengerti, sembunyikan</button>
   </div>`;
 }
@@ -1300,11 +1308,6 @@ function home() {
         <span><i class="legend-dot out"></i>Pengeluaran</span>
       </div>
     </div>
-      <div class="row mute" style="font-size:11px;margin-top:10px;justify-content:center;gap:16px">
-        <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--in);margin-right:4px"></span>Pemasukan</span>
-        <span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--out);margin-right:4px"></span>Pengeluaran</span>
-      </div>
-    </div>
 
     <h2>Alokasi Belanja (${label})</h2>
     <div class="card">
@@ -1444,35 +1447,40 @@ function trx() {
     groups[t.date].push(t);
   });
 
+  const hasAdvFilter = Boolean(f.cat || f.from || f.to);
+
   return `<h1>Riwayat Transaksi</h1>
   <div class="card">
-    <div style="position:relative">
-      <input id="txq" placeholder="Cari transaksi, merchant, catatan..." value="${esc(f.q)}" oninput="handleSearch(this.value)" style="padding-right:34px">
+    <div class="search-wrap">
+      <span class="search-ic">${ICONS.search}</span>
+      <input id="txq" placeholder="Cari transaksi, merchant, catatan..." value="${esc(f.q)}" oninput="handleSearch(this.value)" style="padding-right:34px;margin:0">
       ${f.q ? `<button type="button" class="ghost" style="position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:4px 8px;display:flex;align-items:center;color:var(--mute)" onclick="clearSearchInput()" title="Hapus pencarian"><span style="width:14px;height:14px;display:flex">${ICONS.close}</span></button>` : ''}
     </div>
     
-    <div class="chips-scroll" style="margin-top:6px;gap:6px">
+    <div class="chips-scroll" style="margin-top:10px;gap:6px">
       <span class="cat-chip ${!f.from && !f.to ? 'active' : ''}" onclick="setTxPreset('all')">Semua Waktu</span>
       <span class="cat-chip ${f.from === today() && f.to === today() ? 'active' : ''}" onclick="setTxPreset('today')">Hari Ini</span>
       <span class="cat-chip ${f.from && f.from.startsWith(S.month) ? 'active' : ''}" onclick="setTxPreset('month')">Bulan Ini</span>
+      <span class="cat-chip ${txTypeFilter === 'income' ? 'active' : ''}" onclick="setTxTypeFilter(txTypeFilter==='income'?'all':'income')">Pemasukan</span>
+      <span class="cat-chip ${txTypeFilter === 'expense' ? 'active' : ''}" onclick="setTxTypeFilter(txTypeFilter==='expense'?'all':'expense')">Pengeluaran</span>
     </div>
 
-    <div class="chips-scroll" style="margin-top:2px;gap:6px">
-      <span class="cat-chip ${txTypeFilter === 'all' ? 'active' : ''}" onclick="setTxTypeFilter('all')">Semua Tipe</span>
-      <span class="cat-chip ${txTypeFilter === 'income' ? 'active' : ''}" onclick="setTxTypeFilter('income')">Pemasukan</span>
-      <span class="cat-chip ${txTypeFilter === 'expense' ? 'active' : ''}" onclick="setTxTypeFilter('expense')">Pengeluaran</span>
-    </div>
-
-    <div class="row" style="margin-top:6px">
-      <select onchange="setTxFilter('cat', this.value)" style="margin:0">
-        <option value="">Semua Kategori</option>
-        ${cats.map(c => `<option value="${esc(c)}" ${f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-      </select>
-    </div>
-    <div class="row" style="margin-top:6px">
-      <input type="date" value="${f.from}" onchange="setTxFilter('from', this.value)" style="margin:0" title="Dari tanggal">
-      <input type="date" value="${f.to}" onchange="setTxFilter('to', this.value)" style="margin:0" title="Sampai tanggal">
-    </div>
+    <details class="filter-advanced" ${hasAdvFilter ? 'open' : ''}>
+      <summary>
+        <span>Filter Kategori & Tanggal ${hasAdvFilter ? '<span class="filter-dot" title="Filter aktif"></span>' : ''}</span>
+        <span class="mute" style="font-size:11px">${hasAdvFilter ? 'Aktif' : 'Buka ▾'}</span>
+      </summary>
+      <div style="margin-top:8px">
+        <select onchange="setTxFilter('cat', this.value)" style="margin:0">
+          <option value="">Semua Kategori</option>
+          ${cats.map(c => `<option value="${esc(c)}" ${f.cat === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+        </select>
+        <div class="row" style="margin-top:6px">
+          <input type="date" value="${f.from}" onchange="setTxFilter('from', this.value)" style="margin:0" title="Dari tanggal">
+          <input type="date" value="${f.to}" onchange="setTxFilter('to', this.value)" style="margin:0" title="Sampai tanggal">
+        </div>
+      </div>
+    </details>
     ${active ? `
       <div class="row mute" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12px">
         <span>Masuk: <b class="in">${rp(filInc)}</b></span>
@@ -1500,14 +1508,16 @@ function trx() {
             <div class="txitem" style="cursor:pointer;flex:1" onclick="editRow('transactions','${t.id}')">
               <div class="icon">${catIcon(t.category)}</div>
               <div>
-                <b style="font-size:14px;color:var(--ink)">${esc(t.category || 'Lainnya')}</b>
-                ${t.note ? `<span class="mute" style="font-weight:500"> · ${esc(t.note)}</span>` : ''}
+                <div class="tx-title-line">
+                  <b style="font-size:14px;color:var(--ink)">${esc(t.category || 'Lainnya')}</b>
+                  ${t.note ? `<span class="mute" style="font-weight:500"> · ${esc(t.note)}</span>` : ''}
+                </div>
                 <div class="mute" style="font-size:11.5px;margin-top:2px">
                   <span style="font-weight:600;color:var(--ink-secondary)">${esc(accName(t.account_id))}</span>
                 </div>
               </div>
             </div>
-            <div style="text-align:right">
+            <div style="text-align:right;flex-shrink:0">
               <b class="${t.type === 'income' ? 'in' : 'out'}" style="font-size:15px;letter-spacing:-0.01em;cursor:pointer" onclick="editRow('transactions','${t.id}')">${t.type === 'income' ? '+' : '-'}${rp(t.amount)}</b>
               <div style="margin-top:2px">
                 <button class="ghost danger" style="padding:2px 6px;font-size:10.5px" onclick="event.stopPropagation();del('transactions','${t.id}')">Hapus</button>
@@ -1638,14 +1648,14 @@ function inst() {
   }).join('') || `<div class="card mute" style="text-align:center;padding:24px">Tidak ada cicilan ${instFilter === 'active' ? 'aktif' : 'yang sudah lunas'}.</div>`;
 
   return `<h1>Cicilan & Pinjaman</h1>
-  <div class="card" style="border-left:4px solid var(--out)">
+  <div class="card" style="background:var(--out-bg);border-color:var(--out)">
     <div class="row">
       <div>
-        <div class="mute">Total Beban Sisa Cicilan</div>
+        <div class="mute" style="color:var(--ink-secondary)">Total Beban Sisa Cicilan</div>
         <div class="big out" style="font-size:24px;margin-top:2px">${rp(totRemaining)}</div>
       </div>
       <div style="text-align:right">
-        <div class="mute">Beban Tiap Bulan</div>
+        <div class="mute" style="color:var(--ink-secondary)">Beban Tiap Bulan</div>
         <b style="font-size:16px">${rp(totMonthly)}</b>
       </div>
     </div>
@@ -1696,11 +1706,11 @@ function sav() {
   }).join('') || '<div class="card mute" style="text-align:center;padding:24px">Belum ada pos tabungan. Buat target tabungan pertama Anda.</div>';
 
   return `<h1>Pos Tabungan</h1>
-  <div class="card" style="border-left:4px solid var(--main)">
+  <div class="card" style="background:var(--main-light);border-color:var(--main)">
     <div class="row">
       <div>
-        <div class="mute">Total Akumulasi Semua Tabungan</div>
-        <div class="big" style="font-size:24px;margin-top:2px">${rp(savTotal())}</div>
+        <div class="mute" style="color:var(--ink-secondary)">Total Akumulasi Semua Tabungan</div>
+        <div class="big" style="font-size:24px;margin-top:2px;color:var(--main)">${rp(savTotal())}</div>
       </div>
       <button onclick="goAdd('sav')">+ Tabungan</button>
     </div>
@@ -2609,6 +2619,19 @@ function bindWindowGlobals() {
 
 // Bind SEMUA fungsi ke window SEBELUM Supabase atau render dijalankan
 bindWindowGlobals();
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const savM = document.getElementById('savModal');
+      if (savM) { savM.remove(); return; }
+      const printM = document.getElementById('duitkuPrintModal');
+      if (printM) { closePrintModal(); return; }
+      if (showAddSheet) { toggleAddSheet(false); return; }
+      if (showThemeSheet) { toggleThemeSheet(false); return; }
+    }
+  });
+}
 
 fetchRates();
 initSupabase();
