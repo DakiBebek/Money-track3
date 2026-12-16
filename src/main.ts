@@ -1411,7 +1411,7 @@ function initCarousels() {
       if (nextCard) {
         const p = Math.min(1, Math.abs(dx) / 145);
         nextCard.style.transition = 'none';
-        nextCard.style.transform = `translate3d(0, ${(14 * (1 - p)).toFixed(1)}px, ${(-40 * (1 - p)).toFixed(1)}px) scale(${(0.945 + 0.055 * p).toFixed(4)})`;
+        nextCard.style.transform = `translate3d(0, ${(14 * (1 - p)).toFixed(1)}px, 0) scale(${(0.945 + 0.055 * p).toFixed(4)})`;
         nextCard.style.opacity = String((0.88 + 0.12 * p).toFixed(3));
       }
     });

@@ -67,7 +67,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; overflow-x: clip; }
 ::selection { background: var(--main-light); color: var(--main); }
 body {
   margin: 0;
@@ -76,10 +76,10 @@ body {
   font: 14.5px/1.55 var(--font);
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   caret-color: var(--main);
-  padding-bottom: 96px;
+  padding-bottom: 108px;
   min-height: 100vh;
   transition: background 0.25s ease, color 0.25s ease;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 :focus-visible {
   outline: 2px solid var(--main);
@@ -87,7 +87,7 @@ body {
 }
 
 main { max-width: 620px; margin: 0 auto; position: relative; }
-.wrap { padding: 0 16px; }
+.wrap { padding: 0 16px; overflow-x: clip; }
 
 /* Typo */
 h1 { font-size: 22px; font-weight: 800; margin: 0 0 16px; padding: 20px 0 0; letter-spacing: -0.025em; }
@@ -534,12 +534,13 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   position: relative;
   margin: 4px auto 18px;
   max-width: 400px;
+  isolation: isolate;
+  z-index: 1;
 }
 .card-deck-stage {
   position: relative;
   width: 100%;
   aspect-ratio: 1.586 / 1;
-  perspective: 1100px;
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -553,7 +554,7 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   inset: 0;
   border-radius: 20px;
   will-change: transform, opacity;
-  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, filter 0.32s ease;
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
   transform-origin: center 80%;
 }
 .deck-card[data-pos="0"] {
@@ -567,19 +568,19 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
 }
 .deck-card[data-pos="1"] {
   z-index: 3;
-  transform: translate3d(0, 14px, -40px) scale(0.945);
+  transform: translate3d(0, 14px, 0) scale(0.945);
   opacity: 0.88;
   pointer-events: none;
 }
 .deck-card[data-pos="2"] {
   z-index: 2;
-  transform: translate3d(0, 26px, -80px) scale(0.89);
+  transform: translate3d(0, 26px, 0) scale(0.89);
   opacity: 0.65;
   pointer-events: none;
 }
 .deck-card[data-pos="back"] {
   z-index: 1;
-  transform: translate3d(0, 34px, -110px) scale(0.84);
+  transform: translate3d(0, 34px, 0) scale(0.84);
   opacity: 0;
   pointer-events: none;
 }
@@ -1394,7 +1395,12 @@ nav {
   border-radius: 22px;
   box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.06);
   padding: 6px 10px;
-  z-index: 30;
+  z-index: 45;
+  isolation: isolate;
+  transform: translate3d(0, 0, 0);
+  -webkit-transform: translate3d(0, 0, 0);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 nav button {
