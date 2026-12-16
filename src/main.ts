@@ -1605,45 +1605,46 @@ function home() {
       ` : ''}
     </div>
 
-    <!-- Quick Action Bar -->
-    <div class="actions-grid">
-      <button class="action-btn action-primary" onclick="goAdd('trx')">
-        <span class="btn-icon">${ICONS.plus}</span>
-        <span>Catat Transaksi</span>
+    <!-- Quick Action Dock -->
+    <div class="qa-dock">
+      <button type="button" class="qa-btn qa-primary" onclick="goAdd('trx')">
+        <span class="qa-badge">${ICONS.plus}</span>
+        <span>Catat</span>
       </button>
-      <button class="action-btn action-secondary" onclick="openTransfer()">
-        <span class="btn-icon">${ICONS.transfer}</span>
+      <button type="button" class="qa-btn" onclick="openTransfer()">
+        <span class="qa-badge">${ICONS.transfer}</span>
         <span>Transfer</span>
       </button>
-      <button class="action-btn action-secondary" onclick="S.tab='trx';render()">
-        <span class="btn-icon">${ICONS.trx}</span>
+      <button type="button" class="qa-btn" onclick="S.tab='trx';render()">
+        <span class="qa-badge">${ICONS.trx}</span>
         <span>Riwayat</span>
+      </button>
+      <button type="button" class="qa-btn" onclick="S.tab='sav';render()">
+        <span class="qa-badge">${ICONS.sav}</span>
+        <span>Tabungan</span>
       </button>
     </div>
 
     ${onboardCard()}
 
-    <!-- Financial Summary Card (Clean & Minimalist) -->
+    <!-- Financial Summary Card -->
     <div class="card summary-card">
       <div class="summary-header">
-        <div>
-          <span class="summary-subtitle">Analisis Keuangan</span>
-          <b class="summary-title">Ringkasan Periode Ini</b>
-        </div>
+        <b class="summary-title">Ringkasan Bulan Ini</b>
         <span class="summary-badge ${cashflow >= 0 ? 'badge-in' : 'badge-out'}">
-          ${cashflow >= 0 ? '+ ' + rp(cashflow) + ' Surplus' : '- ' + rp(Math.abs(cashflow)) + ' Defisit'}
+          ${cashflow >= 0 ? '+ ' + rp(cashflow) : '- ' + rp(Math.abs(cashflow))}
         </span>
       </div>
       
       <div class="summary-metrics">
         <div class="metric-item">
           <span class="metric-label">Rata-rata Harian</span>
-          <span class="metric-val">${rp(dailyAvg)}</span>
+          <span class="metric-val num">${rp(dailyAvg)}</span>
           <span class="metric-sub">${dayNum} hari berjalan</span>
         </div>
-        <div class="metric-item">
+        <div class="metric-item metric-divider">
           <span class="metric-label">Batas Aman Likuid</span>
-          <span class="metric-val">${rp(Math.round(total / Math.max(1, daysLeft)))} / hari</span>
+          <span class="metric-val num">${rp(Math.round(total / Math.max(1, daysLeft)))}<small>/hari</small></span>
           <span class="metric-sub">${daysLeft} hari tersisa</span>
         </div>
       </div>
@@ -1653,19 +1654,21 @@ function home() {
 
     <div class="section-head">
       <h2>Arus Kas 6 Bulan</h2>
-      <button class="ghost-link" onclick="S.tab='trx';render()">Detail Transaksi ›</button>
+      <button class="ghost-link" onclick="S.tab='trx';render()">Detail ›</button>
     </div>
     <div class="card chart-card" style="cursor:pointer" onclick="S.tab='trx';render()">
-      <div class="cols">
-        ${data.map(d => `
-          <div>
+      <div class="cols cols-grid">
+        ${data.map(d => {
+          const shortMo = new Date(d[0] + '-02').toLocaleDateString('id-ID', { month: 'short' });
+          const isCurMo = d[0] === m;
+          return `<div class="${isCurMo ? 'col-active' : ''}">
             <div class="bar-group">
-              <span style="height:${Math.max(4, d[1] / max * 75)}px;background:var(--in)" title="Masuk: ${rp(d[1])}"></span>
-              <span style="height:${Math.max(4, d[2] / max * 75)}px;background:var(--out)" title="Keluar: ${rp(d[2])}"></span>
+              <span class="bar-in" style="height:${Math.max(5, d[1] / max * 78)}px" title="Masuk: ${rp(d[1])}"></span>
+              <span class="bar-out" style="height:${Math.max(5, d[2] / max * 78)}px" title="Keluar: ${rp(d[2])}"></span>
             </div>
-            <div class="col-lbl">${d[0].slice(5)}</div>
-          </div>
-        `).join('')}
+            <div class="col-lbl">${shortMo}</div>
+          </div>`;
+        }).join('')}
       </div>
       <div class="chart-legend">
         <span><i class="legend-dot in"></i>Pemasukan</span>
@@ -1673,30 +1676,39 @@ function home() {
       </div>
     </div>
 
-    <h2>Alokasi Belanja (${label})</h2>
+    <div class="section-head">
+      <h2>Alokasi Belanja</h2>
+      <span class="mute" style="font-size:12px">${label}</span>
+    </div>
     <div class="card">
       ${cats.length ? (() => {
         const colors = ['#2563eb', '#8b5cf6', '#059669', '#f43f5e', '#f59e0b', '#06b6d4', '#d946ef', '#64748b'];
         let acc0 = 0; const stops = cats.map(([, n], i) => { const p0 = acc0, p1 = acc0 + n / exp * 100; acc0 = p1; return `${colors[i % colors.length]} ${p0}% ${p1}%`; }).join(', ');
         return `
         <div class="cat-donut-wrap">
-          <div style="width:130px;height:130px;border-radius:50%;background:conic-gradient(${stops});display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-sm)">
-            <div style="width:82px;height:82px;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center">
-              <span class="mute" style="font-size:10px;font-weight:600;text-transform:uppercase">Total</span>
-              <b style="font-size:12.5px">${rp(exp)}</b>
+          <div class="cat-donut-ring" style="background:conic-gradient(${stops})">
+            <div class="cat-donut-hole">
+              <span class="mute" style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em">Total</span>
+              <b class="num" style="font-size:13px">${rp(exp)}</b>
             </div>
           </div>
         </div>
-        ${cats.map(([k, n], i) => `
-          <div style="margin-bottom:10px">
-            <div class="row" style="font-size:13.5px">
-              <span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${colors[i % colors.length]};margin-right:8px"></span><b>${esc(k)}</b></span>
-              <span class="num">${rp(n)} <span class="mute" style="font-size:11.5px">(${Math.round(n / exp * 100)}%)</span></span>
+        <div class="cat-breakdown-list">
+        ${cats.map(([k, n], i) => {
+          const pctVal = Math.round(n / exp * 100);
+          return `<div class="cat-break-item">
+            <div class="row" style="font-size:13px;gap:8px">
+              <span style="display:inline-flex;align-items:center;gap:8px;min-width:0">
+                <span class="cat-row-ic" style="color:${colors[i % colors.length]}">${catIcon(k)}</span>
+                <b style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(k)}</b>
+              </span>
+              <span class="num" style="white-space:nowrap;font-weight:700">${rp(n)} <span class="cat-pct-pill">${pctVal}%</span></span>
             </div>
-            <div class="bar"><i style="width:${n / exp * 100}%;background:${colors[i % colors.length]}"></i></div>
-          </div>
-        `).join('')}`;
-      })() : '<div class="mute" style="text-align:center;padding:16px 0">Belum ada pengeluaran pada bulan ini.</div>'}
+            <div class="bar bar-slim"><i style="width:${n / exp * 100}%;background:${colors[i % colors.length]}"></i></div>
+          </div>`;
+        }).join('')}
+        </div>`;
+      })() : '<div class="mute" style="text-align:center;padding:20px 0">Belum ada pengeluaran pada bulan ini.</div>'}
     </div>
 
     ${S.bud.length ? `
@@ -1725,28 +1737,42 @@ function home() {
       }).join('')}
     </div>` : ''}
 
-    <h2>Pencadangan & Ekspor Data</h2>
-    <div class="card">
-      <div class="mute" style="margin-bottom:8px">Pilih periode untuk unduhan laporan:</div>
-      <input id="x_m" type="month" value="${m}">
-      <div style="display:flex;gap:8px;margin:6px 0">
-        <button onclick="exportXlsx()" style="flex:1">Unduh Excel (.xlsx)</button>
-        <button class="outline" onclick="printMonthlyReport(v('x_m'))" style="flex:1">Cetak Laporan PDF</button>
-      </div>
-      <div class="row" style="margin-top:6px">
-        <label for="impFile" class="scanBtn" style="flex:1;text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center">Impor File CSV</label>
-        <button class="outline" onclick="downloadSampleCsv()" style="font-size:12px;padding:12px">Template CSV</button>
+    <div class="section-head">
+      <h2>Laporan & Ekspor</h2>
+      <input id="x_m" type="month" value="${m}" class="inline-month-input" title="Pilih periode laporan">
+    </div>
+    <div class="card export-card">
+      <div class="export-grid">
+        <button type="button" class="export-tile export-tile-primary" onclick="exportXlsx()">
+          <span class="export-ic">${ICONS.catBill}</span>
+          <span>Unduh Excel</span>
+        </button>
+        <button type="button" class="export-tile" onclick="printMonthlyReport(v('x_m'))">
+          <span class="export-ic">${ICONS.print}</span>
+          <span>Cetak PDF</span>
+        </button>
+        <label for="impFile" class="export-tile">
+          <span class="export-ic">${ICONS.copy}</span>
+          <span>Impor CSV</span>
+        </label>
+        <button type="button" class="export-tile" onclick="downloadSampleCsv()">
+          <span class="export-ic">${ICONS.arrowDown}</span>
+          <span>Template CSV</span>
+        </button>
       </div>
       <input id="impFile" type="file" accept=".csv,text/csv" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;opacity:0" onchange="if(this.files && this.files[0]) { importCsv(this.files[0]); this.value = ''; }">
       
-      <div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px">
-        <div class="mute" style="margin-bottom:6px">Cadangan Lengkap Data (JSON):</div>
-        <div style="display:flex;gap:8px">
-          <button type="button" class="outline" onclick="exportBackupJson()" style="flex:1;font-size:12px">Cadangkan Data (JSON)</button>
-          <label for="restoreFile" class="scanBtn" style="flex:1;text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;padding:10px">Pulihkan Cadangan</label>
+      <details class="filter-advanced" style="margin-top:12px">
+        <summary>
+          <span>Cadangan Penuh (JSON Backup & Pulihkan)</span>
+          <span class="mute" style="font-size:11px">Buka ▾</span>
+        </summary>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button type="button" class="outline" onclick="exportBackupJson()" style="flex:1;font-size:12px;padding:9px 12px">Cadangkan JSON</button>
+          <label for="restoreFile" class="scanBtn" style="flex:1;text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;padding:9px 12px">Pulihkan JSON</label>
         </div>
         <input id="restoreFile" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;opacity:0" onchange="if(this.files && this.files[0]) { restoreBackupJson(this.files[0]); this.value = ''; }">
-      </div>
+      </details>
 
       <div id="impStatus"></div>
     </div>
@@ -1870,7 +1896,7 @@ function trx() {
         ${items.map(t => `
           <div class="tx-row">
             <div class="txitem" style="cursor:pointer;flex:1" onclick="editRow('transactions','${t.id}')">
-              <div class="icon">${catIcon(t.category)}</div>
+              <div class="icon ${t.type === 'income' ? 'tx-in' : 'tx-out'}">${catIcon(t.category)}</div>
               <div>
                 <div class="tx-title-line">
                   <b style="font-size:14px;color:var(--ink)">${esc(t.category || 'Lainnya')}</b>
@@ -1881,11 +1907,9 @@ function trx() {
                 </div>
               </div>
             </div>
-            <div style="text-align:right;flex-shrink:0">
-              <b class="${t.type === 'income' ? 'in' : 'out'}" style="font-size:15px;letter-spacing:-0.01em;cursor:pointer" onclick="editRow('transactions','${t.id}')">${t.type === 'income' ? '+' : '-'}${rp(t.amount)}</b>
-              <div style="margin-top:2px">
-                <button class="ghost danger" style="padding:2px 6px;font-size:10.5px" onclick="event.stopPropagation();del('transactions','${t.id}')">Hapus</button>
-              </div>
+            <div class="tx-right-col">
+              <b class="${t.type === 'income' ? 'in' : 'out'} num" style="font-size:14.5px;letter-spacing:-0.01em;cursor:pointer" onclick="editRow('transactions','${t.id}')">${t.type === 'income' ? '+' : '-'}${rp(t.amount)}</b>
+              <button type="button" class="tx-del-btn" onclick="event.stopPropagation();del('transactions','${t.id}')" title="Hapus transaksi" aria-label="Hapus transaksi">${ICONS.trash}</button>
             </div>
           </div>
         `).join('')}
