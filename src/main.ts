@@ -167,6 +167,8 @@ function toast(msg: string, type = 'info') {
   if (existing) existing.remove();
   const t = document.createElement('div');
   t.className = 'toast';
+  t.setAttribute('role', 'status');
+  t.setAttribute('aria-live', 'polite');
   t.style.backgroundColor = type === 'error' ? 'var(--out)' : type === 'success' ? 'var(--in)' : 'var(--ink)';
   t.innerText = msg;
   document.body.appendChild(t);
@@ -311,12 +313,12 @@ function computeBalances() {
 }
 
 const THEMES: Record<string, { label: string; swatch: string; isDark?: boolean; vars: Record<string, string> }> = {
-  modern: { label: 'Modern (Indigo)', swatch: '#2563eb', vars: { '--bg': '#f8fafc', '--card': '#ffffff', '--card-subtle': '#f1f5f9', '--card-hover': '#e2e8f0', '--ink': '#0f172a', '--ink-secondary': '#334155', '--mute': '#64748b', '--line': '#e2e8f0', '--line-strong': '#cbd5e1', '--main': '#2563eb', '--main2': '#1d4ed8', '--main-light': '#eff6ff', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#e11d48', '--out-bg': '#fff1f2', '--hero1': '#1e3a8a', '--hero2': '#0f172a', '--hero-ink': '#fff', '--hero-mute': '#94a3b8', '--hero-chip': 'rgba(255,255,255,.12)', '--nav-bg': 'rgba(255,255,255,0.9)' } },
-  klasik: { label: 'Klasik (Emerald)', swatch: '#059669', vars: { '--bg': '#f4f6f4', '--card': '#ffffff', '--card-subtle': '#e9eee9', '--card-hover': '#dce5dd', '--ink': '#14241a', '--ink-secondary': '#2d4737', '--mute': '#536b5c', '--line': '#d8e2da', '--line-strong': '#b8cabd', '--main': '#059669', '--main2': '#047857', '--main-light': '#ecfdf5', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#dc2626', '--out-bg': '#fef2f2', '--hero1': '#065f46', '--hero2': '#022c22', '--hero-ink': '#fff', '--hero-mute': '#a7f3d0', '--hero-chip': 'rgba(255,255,255,.12)', '--nav-bg': 'rgba(255,255,255,0.9)' } },
-  gelap: { label: 'Gelap (Obsidian)', swatch: '#6366f1', isDark: true, vars: { '--bg': '#090d16', '--card': '#131b2e', '--card-subtle': '#1a243d', '--card-hover': '#22304e', '--ink': '#f1f5f9', '--ink-secondary': '#cbd5e1', '--mute': '#8192a9', '--line': '#1e293b', '--line-strong': '#334155', '--main': '#6366f1', '--main2': '#4f46e5', '--main-light': 'rgba(99,102,241,.18)', '--in': '#10b981', '--in-bg': 'rgba(16,185,129,0.14)', '--out': '#f43f5e', '--out-bg': 'rgba(244,63,94,0.14)', '--hero1': '#312e81', '--hero2': '#090d16', '--hero-ink': '#fff', '--hero-mute': '#94a3b8', '--hero-chip': 'rgba(255,255,255,.08)', '--nav-bg': 'rgba(19,27,46,0.92)' } },
-  sunset: { label: 'Senja (Rose Sunset)', swatch: '#e11d48', vars: { '--bg': '#fff5f5', '--card': '#ffffff', '--card-subtle': '#ffe4e6', '--card-hover': '#fecdd3', '--ink': '#1c1917', '--ink-secondary': '#44403c', '--mute': '#78716c', '--line': '#fecdd3', '--line-strong': '#fda4af', '--main': '#e11d48', '--main2': '#be123c', '--main-light': '#ffe4e6', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#e11d48', '--out-bg': '#fff1f2', '--hero1': '#881337', '--hero2': '#4c0519', '--hero-ink': '#fff', '--hero-mute': '#fecdd3', '--hero-chip': 'rgba(255,255,255,.15)', '--nav-bg': 'rgba(255,255,255,0.9)' } },
-  ocean: { label: 'Samudra (Deep Ocean)', swatch: '#0284c7', vars: { '--bg': '#f0f9ff', '--card': '#ffffff', '--card-subtle': '#e0f2fe', '--card-hover': '#bae6fd', '--ink': '#082f49', '--ink-secondary': '#0c4a6e', '--mute': '#64748b', '--line': '#bae6fd', '--line-strong': '#7dd3fc', '--main': '#0284c7', '--main2': '#0369a1', '--main-light': '#e0f2fe', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#e11d48', '--out-bg': '#fff1f2', '--hero1': '#075985', '--hero2': '#0c4a6e', '--hero-ink': '#fff', '--hero-mute': '#bae6fd', '--hero-chip': 'rgba(255,255,255,.15)', '--nav-bg': 'rgba(255,255,255,0.9)' } },
-  oled: { label: 'OLED (True Black)', swatch: '#000000', isDark: true, vars: { '--bg': '#000000', '--card': '#09090b', '--card-subtle': '#18181b', '--card-hover': '#27272a', '--ink': '#fafafa', '--ink-secondary': '#d4d4d8', '--mute': '#a1a1aa', '--line': '#27272a', '--line-strong': '#3f3f46', '--main': '#3b82f6', '--main2': '#60a5fa', '--main-light': 'rgba(59,130,246,.18)', '--in': '#10b981', '--in-bg': 'rgba(16,185,129,0.14)', '--out': '#f43f5e', '--out-bg': 'rgba(244,63,94,0.14)', '--hero1': '#18181b', '--hero2': '#000000', '--hero-ink': '#fff', '--hero-mute': '#a1a1aa', '--hero-chip': 'rgba(255,255,255,.10)', '--nav-bg': 'rgba(9,9,11,0.92)' } },
+  modern: { label: 'Modern (Indigo)', swatch: '#2563eb', vars: { '--bg': '#f8fafc', '--card': '#ffffff', '--card-subtle': '#f1f5f9', '--card-hover': '#e2e8f0', '--ink': '#0f172a', '--ink-secondary': '#334155', '--mute': '#475569', '--line': '#e2e8f0', '--line-strong': '#cbd5e1', '--main': '#2563eb', '--main2': '#1d4ed8', '--main-light': '#eff6ff', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#e11d48', '--out-bg': '#fff1f2', '--hero1': '#1e3a8a', '--hero2': '#0f172a', '--hero-ink': '#fff', '--hero-mute': '#cbd5e1', '--hero-chip': 'rgba(255,255,255,.12)', '--nav-bg': 'rgba(255,255,255,0.92)' } },
+  klasik: { label: 'Klasik (Emerald)', swatch: '#059669', vars: { '--bg': '#f4f6f4', '--card': '#ffffff', '--card-subtle': '#e9eee9', '--card-hover': '#dce5dd', '--ink': '#14241a', '--ink-secondary': '#2d4737', '--mute': '#3f5949', '--line': '#d8e2da', '--line-strong': '#b8cabd', '--main': '#059669', '--main2': '#047857', '--main-light': '#ecfdf5', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#dc2626', '--out-bg': '#fef2f2', '--hero1': '#065f46', '--hero2': '#022c22', '--hero-ink': '#fff', '--hero-mute': '#a7f3d0', '--hero-chip': 'rgba(255,255,255,.12)', '--nav-bg': 'rgba(255,255,255,0.92)' } },
+  gelap: { label: 'Gelap (Obsidian)', swatch: '#6366f1', isDark: true, vars: { '--bg': '#090d16', '--card': '#131b2e', '--card-subtle': '#1a243d', '--card-hover': '#22304e', '--ink': '#f8fafc', '--ink-secondary': '#cbd5e1', '--mute': '#94a3b8', '--line': '#1e293b', '--line-strong': '#334155', '--main': '#6366f1', '--main2': '#4f46e5', '--main-light': 'rgba(99,102,241,.2)', '--in': '#10b981', '--in-bg': 'rgba(16,185,129,0.16)', '--out': '#f43f5e', '--out-bg': 'rgba(244,63,94,0.16)', '--hero1': '#312e81', '--hero2': '#090d16', '--hero-ink': '#fff', '--hero-mute': '#cbd5e1', '--hero-chip': 'rgba(255,255,255,.08)', '--nav-bg': 'rgba(19,27,46,0.92)' } },
+  sunset: { label: 'Senja (Rose Sunset)', swatch: '#e11d48', vars: { '--bg': '#fff5f5', '--card': '#ffffff', '--card-subtle': '#ffe4e6', '--card-hover': '#fecdd3', '--ink': '#1c1917', '--ink-secondary': '#44403c', '--mute': '#57534e', '--line': '#fecdd3', '--line-strong': '#fda4af', '--main': '#e11d48', '--main2': '#be123c', '--main-light': '#ffe4e6', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#e11d48', '--out-bg': '#fff1f2', '--hero1': '#881337', '--hero2': '#4c0519', '--hero-ink': '#fff', '--hero-mute': '#fecdd3', '--hero-chip': 'rgba(255,255,255,.15)', '--nav-bg': 'rgba(255,255,255,0.92)' } },
+  ocean: { label: 'Samudra (Deep Ocean)', swatch: '#0284c7', vars: { '--bg': '#f0f9ff', '--card': '#ffffff', '--card-subtle': '#e0f2fe', '--card-hover': '#bae6fd', '--ink': '#082f49', '--ink-secondary': '#0c4a6e', '--mute': '#475569', '--line': '#bae6fd', '--line-strong': '#7dd3fc', '--main': '#0284c7', '--main2': '#0369a1', '--main-light': '#e0f2fe', '--in': '#059669', '--in-bg': '#ecfdf5', '--out': '#e11d48', '--out-bg': '#fff1f2', '--hero1': '#075985', '--hero2': '#0c4a6e', '--hero-ink': '#fff', '--hero-mute': '#bae6fd', '--hero-chip': 'rgba(255,255,255,.15)', '--nav-bg': 'rgba(255,255,255,0.92)' } },
+  oled: { label: 'OLED (True Black)', swatch: '#000000', isDark: true, vars: { '--bg': '#000000', '--card': '#09090b', '--card-subtle': '#18181b', '--card-hover': '#27272a', '--ink': '#fafafa', '--ink-secondary': '#d4d4d8', '--mute': '#a1a1aa', '--line': '#27272a', '--line-strong': '#3f3f46', '--main': '#3b82f6', '--main2': '#60a5fa', '--main-light': 'rgba(59,130,246,.2)', '--in': '#10b981', '--in-bg': 'rgba(16,185,129,0.16)', '--out': '#f43f5e', '--out-bg': 'rgba(244,63,94,0.16)', '--hero1': '#18181b', '--hero2': '#000000', '--hero-ink': '#fff', '--hero-mute': '#a1a1aa', '--hero-chip': 'rgba(255,255,255,.10)', '--nav-bg': 'rgba(9,9,11,0.92)' } },
 };
 
 let CURRENT_THEME = 'modern';
@@ -1445,6 +1447,15 @@ function initCarousels() {
 
     stage.addEventListener('pointerup', finishDrag);
     stage.addEventListener('pointercancel', finishDrag);
+
+    // Keyboard navigation (ArrowLeft / ArrowRight) for accessibility
+    stage.setAttribute('tabindex', '0');
+    stage.setAttribute('role', 'region');
+    stage.setAttribute('aria-label', 'Tumpukan kartu rekening, gunakan panah kiri atau kanan untuk berganti kartu');
+    stage.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); tossDeckCard(deckId, 1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); tossDeckCard(deckId, -1); }
+    });
   });
 }
 
@@ -2047,25 +2058,33 @@ function inst() {
         ${left > 0 ? `<span>Est. Lunas: <b>${estLabel}</b></span>` : ''}
       </div>
       <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-        ${left > 0 ? `<button onclick="pay('${i.id}')">Bayar Bulan Ini</button>` : '<span></span>'}
-        <div>
+        ${left > 0 ? `<button onclick="pay('${i.id}')">Bayar Bulan Ini</button>` : '<span class="summary-badge badge-in">Lunas</span>'}
+        <div style="display:flex;gap:4px">
           <button class="ghost" onclick="editRow('installments','${i.id}')">Edit</button>
           <button class="ghost danger" onclick="del('installments','${i.id}')">Hapus</button>
         </div>
       </div>
     </div>`;
-  }).join('') || `<div class="card mute" style="text-align:center;padding:24px">Tidak ada cicilan ${instFilter === 'active' ? 'aktif' : 'yang sudah lunas'}.</div>`;
+  }).join('') || `<div class="card empty-state">
+    <div class="empty-ic">${ICONS.inst}</div>
+    <b>${instFilter === 'active' ? 'Belum ada cicilan aktif' : 'Belum ada cicilan lunas'}</b>
+    <div class="mute" style="margin:4px 0 14px">${instFilter === 'active' ? 'Catat cicilan atau kredit bulanan agar arus kas selalu terpantau.' : 'Cicilan yang sudah selesai dibayar akan tampil di sini.'}</div>
+    ${instFilter === 'active' ? `<button onclick="goAdd('inst')">+ Tambah Cicilan</button>` : ''}
+  </div>`;
 
-  return `<h1>Cicilan & Pinjaman</h1>
-  <div class="card" style="background:var(--out-bg);border-color:var(--out)">
+  return `<div class="row" style="margin:14px 0 12px">
+    <h1 style="margin:0;padding:0">Cicilan & Pinjaman</h1>
+    <button type="button" class="outline" style="padding:7px 12px;font-size:12px;border-radius:999px" onclick="goAdd('inst')">+ Cicilan</button>
+  </div>
+  <div class="card summary-banner summary-banner-out">
     <div class="row">
       <div>
-        <div class="mute" style="color:var(--ink-secondary)">Total Beban Sisa Cicilan</div>
-        <div class="big out" style="font-size:24px;margin-top:2px">${rp(totRemaining)}</div>
+        <div class="mute">Total Sisa Cicilan</div>
+        <div class="big out num" style="font-size:24px;margin-top:2px">${rp(totRemaining)}</div>
       </div>
       <div style="text-align:right">
-        <div class="mute" style="color:var(--ink-secondary)">Beban Tiap Bulan</div>
-        <b style="font-size:16px">${rp(totMonthly)}</b>
+        <div class="mute">Beban Bulanan</div>
+        <b class="num" style="font-size:16px">${rp(totMonthly)}</b>
       </div>
     </div>
   </div>
@@ -2086,23 +2105,25 @@ function sav() {
 
     return `<div class="card">
       <div class="row">
-        <div>
-          <span class="badge" style="background:var(--main-light);color:var(--main);font-size:10px;padding:2px 6px;border-radius:4px">Target Impian</span>
-          <b style="font-size:16px;display:block;margin-top:2px;cursor:pointer" onclick="editRow('savings','${x.id}')">${esc(x.name)}</b>
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          <div class="cat-row-ic" style="width:36px;height:36px;border-radius:11px;color:var(--main)">${ICONS.sav}</div>
+          <div style="min-width:0">
+            <b style="font-size:15.5px;display:block;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" onclick="editRow('savings','${x.id}')">${esc(x.name)}</b>
+            ${x.target ? `<span class="mute" style="font-size:11.5px">Target ${rp(x.target)}</span>` : '<span class="mute" style="font-size:11.5px">Tabungan fleksibel</span>'}
+          </div>
         </div>
-        <div>
-          <button class="ghost" onclick="editRow('savings','${x.id}')">Edit</button>
-          <button class="ghost danger" onclick="del('savings','${x.id}')">Hapus</button>
+        <div style="display:flex;align-items:center;gap:2px;flex-shrink:0">
+          <button class="ghost" style="padding:6px 9px;font-size:12px" onclick="editRow('savings','${x.id}')">Edit</button>
+          <button class="tx-del-btn" onclick="del('savings','${x.id}')" title="Hapus tabungan" aria-label="Hapus tabungan">${ICONS.trash}</button>
         </div>
       </div>
-      <div class="big" style="font-size:24px;margin:6px 0 2px">${rp(b)}</div>
+      <div class="row" style="align-items:baseline;margin:10px 0 4px">
+        <div class="big num" style="font-size:24px">${rp(b)}</div>
+        ${x.target ? `<span class="cat-pct-pill" style="font-size:11.5px">${Math.round(pct)}%</span>` : ''}
+      </div>
       ${x.target ? `
-        <div class="bar"><i style="width:${pct}%"></i></div>
-        <div class="row mute" style="font-size:12px">
-          <span>Target: <b>${rp(x.target)}</b></span>
-          <b>${Math.round(pct)}%</b>
-        </div>
-        ${remaining > 0 ? `<div class="mute" style="font-size:11.5px;margin-top:4px">Kurang <b>${rp(remaining)}</b> lagi</div>` : '<div class="in" style="font-size:12px;font-weight:700;margin-top:4px">Target Tabungan Tercapai</div>'}
+        <div class="bar bar-slim"><i style="width:${pct}%"></i></div>
+        ${remaining > 0 ? `<div class="mute" style="font-size:11.5px;margin-top:6px">Kurang <b>${rp(remaining)}</b> lagi</div>` : '<div class="in" style="font-size:12px;font-weight:700;margin-top:6px">Target tabungan tercapai</div>'}
       ` : ''}
 
       <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
@@ -2112,16 +2133,24 @@ function sav() {
         </div>
       </div>
     </div>`;
-  }).join('') || '<div class="card mute" style="text-align:center;padding:24px">Belum ada pos tabungan. Buat target tabungan pertama Anda.</div>';
+  }).join('') || `<div class="card empty-state">
+    <div class="empty-ic">${ICONS.sav}</div>
+    <b>Belum ada pos tabungan</b>
+    <div class="mute" style="margin:4px 0 14px">Pisahkan dana darurat, liburan, atau target impian agar tidak tercampur saldo harian.</div>
+    <button onclick="goAdd('sav')">+ Buat Tabungan Pertama</button>
+  </div>`;
 
-  return `<h1>Pos Tabungan</h1>
-  <div class="card" style="background:var(--main-light);border-color:var(--main)">
+  return `<div class="row" style="margin:14px 0 12px">
+    <h1 style="margin:0;padding:0">Pos Tabungan</h1>
+    <button type="button" class="outline" style="padding:7px 12px;font-size:12px;border-radius:999px" onclick="goAdd('sav')">+ Tabungan</button>
+  </div>
+  <div class="card summary-banner summary-banner-main">
     <div class="row">
       <div>
-        <div class="mute" style="color:var(--ink-secondary)">Total Akumulasi Semua Tabungan</div>
-        <div class="big" style="font-size:24px;margin-top:2px;color:var(--main)">${rp(savTotal())}</div>
+        <div class="mute">Total Akumulasi Tabungan</div>
+        <div class="big num" style="font-size:24px;margin-top:2px;color:var(--main)">${rp(savTotal())}</div>
       </div>
-      <button onclick="goAdd('sav')">+ Tabungan</button>
+      <span class="cat-pct-pill" style="font-size:12px;padding:4px 10px">${S.sav.length} Pos</span>
     </div>
   </div>
   ${list}`;

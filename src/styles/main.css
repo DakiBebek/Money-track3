@@ -5,7 +5,7 @@
   --card-hover: #e2e8f0;
   --ink: #0f172a;
   --ink-secondary: #334155;
-  --mute: #64748b;
+  --mute: #475569;
   --line: #e2e8f0;
   --line-strong: #cbd5e1;
   --main: #2563eb;
@@ -44,7 +44,7 @@
     --card-hover: #22304e;
     --ink: #f8fafc;
     --ink-secondary: #cbd5e1;
-    --mute: #8192a9;
+    --mute: #94a3b8;
     --line: #1e293b;
     --line-strong: #334155;
     --main: #3b82f6;
@@ -134,7 +134,7 @@ input:focus, select:focus, textarea:focus {
   box-shadow: 0 0 0 3px var(--main-light);
   background: var(--card);
 }
-input::placeholder { color: var(--mute); opacity: 0.7; }
+input::placeholder { color: var(--mute); opacity: 0.92; }
 
 button {
   display: inline-flex;
@@ -278,8 +278,8 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   gap: 8px;
 }
 .top-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: var(--radius-md);
   background: var(--card);
   border: 1px solid var(--line);
@@ -802,8 +802,8 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   flex: 1;
 }
 .deck-nav-btn {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: var(--card);
   border: 1px solid var(--line);
@@ -1318,9 +1318,9 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   flex-shrink: 0;
 }
 .tx-del-btn {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
   padding: 0;
   background: transparent;
   color: var(--mute);
@@ -2019,6 +2019,48 @@ nav button.fab:active {
 /* Bottom Nav Indicator */
 nav button {
   position: relative;
+}
+
+/* Empty States & Summary Banners */
+.empty-state {
+  text-align: center;
+  padding: 28px 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.empty-ic {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--card-subtle);
+  border: 1px solid var(--line);
+  color: var(--main);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.empty-ic svg {
+  width: 22px;
+  height: 22px;
+}
+.summary-banner-out {
+  background: var(--out-bg);
+  border-color: var(--out);
+}
+.summary-banner-main {
+  background: var(--main-light);
+  border-color: var(--main);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ====== PRINT MODAL & PREVIEW ====== */
