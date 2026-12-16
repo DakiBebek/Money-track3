@@ -1130,6 +1130,179 @@ const CAT_ICON: Record<string, string> = {
 const catIcon = (k?: string) => CAT_ICON[(k || '').toLowerCase()] || ICONS.catTag;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' }[c] || c));
 
+// ====== GLASS CREDIT CARD ENGINE & SINGLE-PASS AGGREGATOR ======
+const CC_THEMES = [
+  { cls: 'cc-cobalt', dot: '#3b82f6' },
+  { cls: 'cc-emerald', dot: '#10b981' },
+  { cls: 'cc-violet', dot: '#8b5cf6' },
+  { cls: 'cc-obsidian', dot: '#475569' },
+  { cls: 'cc-crimson', dot: '#f43f5e' },
+  { cls: 'cc-ocean', dot: '#06b6d4' }
+] as const;
+
+const NFC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 0-1.1"/><path d="M8.5 15a7.5 7.5 0 0 1 0-6"/><path d="M12 17.5a4 4 0 0 1 0-11"/><path d="M15.5 19.5a1 1 0 0 1 0-15" opacity="0.65"/></svg>';
+
+function getAccountCardStyle(acc: AccountRow, idx: number) {
+  const n = (acc.name || '').toLowerCase();
+  if (/bca|bri|mandiri|bni|bank/.test(n)) return CC_THEMES[idx % 2 === 0 ? 0 : 3];
+  if (/tunai|cash|dompet|bsi|syariah/.test(n)) return CC_THEMES[1];
+  if (/ovo|dana|gopay|linkaja|wallet/.test(n)) return CC_THEMES[2];
+  if (/shopee|cimb|octo|jenius/.test(n)) return CC_THEMES[4];
+  if (/sea|blu|jago|neobank/.test(n)) return CC_THEMES[5];
+  return CC_THEMES[idx % CC_THEMES.length];
+}
+
+function getAccountTypeLabel(name: string): string {
+  const n = (name || '').toLowerCase();
+  if (/tunai|cash|dompet/.test(n)) return 'TUNAI';
+  if (/gopay|ovo|dana|shopee|linkaja|qris|wallet/.test(n)) return 'E-WALLET';
+  return 'DEBIT CARD';
+}
+
+function getCardDigits(id: string, idx: number): string {
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) hash = ((hash << 5) - hash + id.charCodeAt(i)) | 0;
+  const num = Math.abs(hash + (idx + 1) * 137) % 9000 + 1000;
+  return `•••• ${num}`;
+}
+
+function aggregateMonthStats(m: string) {
+  const months = [...Array(6)].map((_, i) => shiftMonth(m, i - 5));
+  const monthIdx = new Map<string, number>();
+  months.forEach((k, i) => monthIdx.set(k, i));
+  const data: [string, number, number][] = months.map(k => [k, 0, 0]);
+  const prevMonth = shiftMonth(m, -1);
+
+  let inc = 0, exp = 0, prevExp = 0;
+  const cat: Record<string, number> = {};
+  const accFlow: Record<string, { inc: number; exp: number }> = {};
+
+  for (let i = 0; i < S.tx.length; i++) {
+    const t = S.tx[i];
+    const amt = +t.amount || 0;
+    const ymKey = t.date.slice(0, 7);
+
+    const mi = monthIdx.get(ymKey);
+    if (mi !== undefined) {
+      if (t.type === 'income') data[mi][1] += amt;
+      else if (t.type === 'expense') data[mi][2] += amt;
+    }
+
+    if (ymKey === m) {
+      let af = accFlow[t.account_id];
+      if (!af) { af = { inc: 0, exp: 0 }; accFlow[t.account_id] = af; }
+      if (t.type === 'income') {
+        inc += amt;
+        af.inc += amt;
+      } else if (t.type === 'expense') {
+        exp += amt;
+        af.exp += amt;
+        const k = t.category || 'Lainnya';
+        cat[k] = (cat[k] || 0) + amt;
+      }
+    } else if (ymKey === prevMonth && t.type === 'expense') {
+      prevExp += amt;
+    }
+  }
+
+  return { inc, exp, prevExp, cat, data, accFlow };
+}
+
+function accountCreditCardHtml(a: AccountRow, idx: number, flow?: { inc: number; exp: number }) {
+  const st = getAccountCardStyle(a, idx);
+  const typeLbl = getAccountTypeLabel(a.name);
+  const digits = getCardDigits(a.id, idx);
+  const fInc = flow ? flow.inc : 0;
+  const fExp = flow ? flow.exp : 0;
+
+  return `<div class="card-slide">
+    <div class="cc-shell ${st.cls}">
+      <div class="cc-card">
+        <div class="cc-top">
+          <div class="fin-card-brand">
+            <div class="fin-emv-chip" aria-hidden="true"></div>
+            <span class="fin-contactless" aria-hidden="true">${NFC_SVG}</span>
+          </div>
+          <span class="cc-type-pill">${typeLbl}</span>
+        </div>
+
+        <div class="cc-mid">
+          <div class="cc-name">
+            <span>${esc(a.name)}</span>
+            <span class="cc-digits">${digits}</span>
+          </div>
+          <div class="cc-balance">${rp(accBal(a))}</div>
+        </div>
+
+        <div class="cc-foot">
+          <div class="cc-mini-flow">
+            <span class="in-v">+${rp(fInc)}</span>
+            <span class="out-v">-${rp(fExp)}</span>
+          </div>
+          <div class="cc-foot-actions">
+            <button type="button" class="cc-action-pill" onclick="filterByAcc('${a.id}')">Mutasi ›</button>
+            <button type="button" class="cc-action-pill" onclick="editRow('accounts','${a.id}')" title="Edit Rekening">Edit</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function scrollCarouselTo(carouselId: string, index: number) {
+  const track = document.getElementById(carouselId);
+  if (!track) return;
+  const slides = track.querySelectorAll('.card-slide');
+  const target = slides[index] as HTMLElement | undefined;
+  if (target) target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+}
+
+function initCarousels() {
+  document.querySelectorAll<HTMLElement>('.card-carousel[data-dots]').forEach(track => {
+    const dotsId = track.dataset.dots;
+    const dotsWrap = dotsId ? document.getElementById(dotsId) : null;
+    const slides = Array.from(track.querySelectorAll<HTMLElement>('.card-slide'));
+
+    if (dotsWrap && slides.length > 1) {
+      let ticking = false;
+      const updateDots = () => {
+        ticking = false;
+        const center = track.scrollLeft + track.clientWidth / 2;
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < slides.length; i++) {
+          const sCenter = slides[i].offsetLeft + slides[i].offsetWidth / 2;
+          const dist = Math.abs(sCenter - center);
+          if (dist < bestDist) { bestDist = dist; bestIdx = i; }
+        }
+        const dots = dotsWrap.querySelectorAll('.carousel-dot');
+        dots.forEach((d, idx) => d.classList.toggle('active', idx === bestIdx));
+      };
+      track.addEventListener('scroll', () => {
+        if (!ticking) { ticking = true; requestAnimationFrame(updateDots); }
+      }, { passive: true });
+    }
+
+    // Desktop mouse drag-to-scroll
+    let isDown = false, startX = 0, startScroll = 0;
+    track.addEventListener('mousedown', (e) => {
+      if ((e.target as HTMLElement).closest('button, input, label, a')) return;
+      isDown = true;
+      startX = e.pageX - track.offsetLeft;
+      startScroll = track.scrollLeft;
+    });
+    const endDrag = () => { isDown = false; };
+    track.addEventListener('mouseleave', endDrag);
+    track.addEventListener('mouseup', endDrag);
+    track.addEventListener('mousemove', (e) => {
+      if (!isDown) return;
+      e.preventDefault();
+      const x = e.pageX - track.offsetLeft;
+      track.scrollLeft = startScroll - (x - startX) * 1.4;
+    });
+  });
+}
+
 // ====== RENDER UI UTAMA ======
 function render() {
   if (showRecovery || (!CURRENT_USER && !S.acc.length && !loadFromLocalCache())) {
@@ -1152,6 +1325,7 @@ function render() {
        </button>`).join('')}</nav>`;
   
   $('app').innerHTML = (S.tab === 'home' ? views.home() : `<div class="wrap">${curBar()}${views[S.tab]()}</div>`) + navHtml + themeSheetHtml() + addSheetHtml();
+  initCarousels();
 }
 
 function onboardCard() {
@@ -1169,17 +1343,10 @@ function dismissOnboard() { try { localStorage.setItem('onboarded', '1'); } catc
 // ====== VIEW: BERANDA ======
 function home() {
   const m = S.month, thisMonth = ym(new Date());
-  const cur = S.tx.filter(t => t.date.startsWith(m));
-  const inc = sum(cur, 'income'), exp = sum(cur, 'expense');
+  const { inc, exp, prevExp, cat, data, accFlow } = aggregateMonthStats(m);
   const total = S.acc.reduce((s, a) => s + accBal(a), 0);
-  const cat: Record<string, number> = {};
-  cur.filter(t => t.type === 'expense').forEach(t => { const k = t.category || 'Lainnya'; cat[k] = (cat[k] || 0) + +t.amount; });
   const cats = Object.entries(cat).sort((a, b) => b[1] - a[1]);
-  const months = [...Array(6)].map((_, i) => shiftMonth(m, i - 5));
-  const data = months.map(k => { const x = S.tx.filter(t => t.date.startsWith(k)); return [k, sum(x, 'income'), sum(x, 'expense')]; });
 
-    const prevMonth = shiftMonth(m, -1);
-    const prevExp = sum(S.tx.filter(t => t.date.startsWith(prevMonth)), 'expense');
     const dayNum = m === thisMonth ? new Date().getDate() : new Date(+m.split('-')[0], +m.split('-')[1], 0).getDate();
     const dailyAvg = Math.round(exp / Math.max(1, dayNum));
     let diffBadge = '';
@@ -1206,6 +1373,7 @@ function home() {
   const savTotalVal = savTotal();
   const cashflow = inc - exp;
   const username = (CURRENT_USER && CURRENT_USER.user_metadata && CURRENT_USER.user_metadata.username) || 'Kawan';
+  const totalSlides = 1 + S.acc.length;
 
   return `<div class="wrap" style="padding-top: 16px">
     <!-- Top Bar -->
@@ -1227,50 +1395,67 @@ function home() {
       </div>
     </div>
 
-    <!-- Balance Card (Glassmorphism Credit Card Style) -->
-    <div class="fin-card-shell">
-      <div class="fin-card">
-        <div class="fin-card-top">
-          <div class="fin-card-brand">
-            <div class="fin-emv-chip" aria-hidden="true"></div>
-            <span class="fin-contactless" aria-hidden="true">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 0-1.1"/><path d="M8.5 15a7.5 7.5 0 0 1 0-6"/><path d="M12 17.5a4 4 0 0 1 0-11"/><path d="M15.5 19.5a1 1 0 0 1 0-15" opacity="0.65"/></svg>
-            </span>
-            <span class="fin-card-label">Saldo Likuid</span>
-          </div>
-          <div class="fin-month-bar">
-            <button class="fin-month-nav" onclick="changeMonth(-1)" title="Bulan Sebelumnya">${ICONS.chevronLeft}</button>
-            <label class="fin-month-pill">${label}
-              <input type="month" value="${m}" onchange="pickMonth(this)">
-            </label>
-            <button class="fin-month-nav" onclick="changeMonth(1)" ${m >= thisMonth ? 'disabled' : ''} title="Bulan Berikutnya">${ICONS.chevronRight}</button>
+    <!-- Swipeable Glass Credit Card Carousel (Total + Per Account) -->
+    <div class="card-carousel-wrap">
+      <div class="card-carousel ${totalSlides === 1 ? 'single-card' : ''}" id="homeCardCarousel" data-dots="homeCardDots">
+        <div class="card-slide">
+          <div class="fin-card-shell">
+            <div class="fin-card">
+              <div class="fin-card-top">
+                <div class="fin-card-brand">
+                  <div class="fin-emv-chip" aria-hidden="true"></div>
+                  <span class="fin-contactless" aria-hidden="true">${NFC_SVG}</span>
+                  <span class="fin-card-label">Total Saldo</span>
+                </div>
+                <div class="fin-month-bar">
+                  <button class="fin-month-nav" onclick="changeMonth(-1)" title="Bulan Sebelumnya">${ICONS.chevronLeft}</button>
+                  <label class="fin-month-pill">${label}
+                    <input type="month" value="${m}" onchange="pickMonth(this)">
+                  </label>
+                  <button class="fin-month-nav" onclick="changeMonth(1)" ${m >= thisMonth ? 'disabled' : ''} title="Bulan Berikutnya">${ICONS.chevronRight}</button>
+                </div>
+              </div>
+
+              ${m !== thisMonth ? `<div class="mute" style="margin-bottom:8px;font-size:11.5px;color:rgba(255,255,255,0.75)">Periode lampau · <a href="#" onclick="S.month='${thisMonth}';render();return false" style="color:#fff;text-decoration:underline">Kembali ke bulan ini</a></div>` : ''}
+
+              <div class="fin-balance-num">${rp(total)}</div>
+
+              ${savTotalVal > 0 ? `
+                <div class="fin-sav-tag" onclick="S.tab='sav';render()" title="Buka Tabungan">
+                  <span class="fin-sav-ic">${ICONS.sav}</span>
+                  <span>Tabungan Terpisah: <b>${rp(savTotalVal)}</b></span>
+                  <span class="fin-sav-arrow">${ICONS.chevronRight}</span>
+                </div>
+              ` : ''}
+
+              <div class="fin-flows-row">
+                <div class="fin-flow-col in-col">
+                  <span class="fin-flow-lbl">Pemasukan</span>
+                  <b class="fin-flow-val">+${rp(inc)}</b>
+                </div>
+                <div class="fin-flow-divider"></div>
+                <div class="fin-flow-col out-col">
+                  <span class="fin-flow-lbl">Pengeluaran</span>
+                  <b class="fin-flow-val">-${rp(exp)}</b>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        ${m !== thisMonth ? `<div class="mute" style="margin-bottom:8px;font-size:11.5px;color:rgba(255,255,255,0.75)">Periode lampau · <a href="#" onclick="S.month='${thisMonth}';render();return false" style="color:#fff;text-decoration:underline">Kembali ke bulan ini</a></div>` : ''}
+        ${S.acc.map((a, idx) => accountCreditCardHtml(a, idx, accFlow[a.id])).join('')}
 
-        <div class="fin-balance-num">${rp(total)}</div>
-
-        ${savTotalVal > 0 ? `
-          <div class="fin-sav-tag" onclick="S.tab='sav';render()" title="Buka Tabungan">
-            <span class="fin-sav-ic">${ICONS.sav}</span>
-            <span>Tabungan Terpisah: <b>${rp(savTotalVal)}</b></span>
-            <span class="fin-sav-arrow">${ICONS.chevronRight}</span>
-          </div>
-        ` : ''}
-
-        <div class="fin-flows-row">
-          <div class="fin-flow-col in-col">
-            <span class="fin-flow-lbl">Pemasukan</span>
-            <b class="fin-flow-val">+${rp(inc)}</b>
-          </div>
-          <div class="fin-flow-divider"></div>
-          <div class="fin-flow-col out-col">
-            <span class="fin-flow-lbl">Pengeluaran</span>
-            <b class="fin-flow-val">-${rp(exp)}</b>
-          </div>
-        </div>
+        <button type="button" class="cc-add-slide" onclick="goAdd('accs')" title="Tambah Rekening Baru">
+          <span class="cc-add-circle">${ICONS.plus}</span>
+          <span>Tambah<br>Kartu</span>
+        </button>
       </div>
+
+      ${totalSlides > 1 ? `
+        <div class="carousel-controls" id="homeCardDots">
+          ${Array.from({ length: totalSlides }, (_, idx) => `<button type="button" class="carousel-dot ${idx === 0 ? 'active' : ''}" onclick="scrollCarouselTo('homeCardCarousel', ${idx})" aria-label="Kartu ${idx + 1}"></button>`).join('')}
+        </div>
+      ` : ''}
     </div>
 
     <!-- Quick Action Bar -->
@@ -1582,43 +1767,60 @@ function trx() {
 
 // ====== VIEW: REKENING & DOMPET DIGITAL ======
 function accs() {
-  return `<h1>Rekening & Dompet</h1>
-  <div style="display:flex;gap:8px;margin-bottom:12px">
+  const { accFlow } = aggregateMonthStats(S.month);
+  const totalAll = S.acc.reduce((s, a) => s + accBal(a), 0);
+
+  return `<div class="row" style="margin:14px 0 12px">
+    <div>
+      <h1 style="margin:0;padding:0">Rekening & Dompet</h1>
+      <div class="mute" style="font-size:12px">Total likuiditas: <b style="color:var(--ink)">${rp(totalAll)}</b> · ${S.acc.length} kartu</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:14px">
     <button style="flex:1" onclick="goAdd('accs')">+ Tambah Rekening</button>
     <button class="outline" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" onclick="openTransfer()"><span style="width:15px;height:15px;display:flex">${ICONS.transfer}</span> Transfer Saldo</button>
   </div>
 
-  ${S.acc.map(a => `
-    <div class="acc-card">
-      <div class="row">
-        <div style="display:flex;align-items:center;gap:10px">
-          <div style="width:40px;height:40px;border-radius:12px;background:var(--card-subtle);color:var(--main);display:flex;align-items:center;justify-content:center;border:1px solid var(--line);padding:9px">
-            ${a.name.toLowerCase().includes('tunai') || a.name.toLowerCase().includes('cash') || a.name.toLowerCase().includes('dompet') ? ICONS.wallet : ICONS.accs}
-          </div>
-          <div>
-            <b style="font-size:16px;color:var(--ink);display:block">${esc(a.name)}</b>
-            <span class="mute" style="font-size:11.5px">Rekening Aktif</span>
-          </div>
-        </div>
-        <div class="acc-card-chip" title="Rekening Utama"></div>
-      </div>
-      
-      <div style="margin-top:16px">
-        <div class="mute" style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em">Saldo Tersedia</div>
-        <div class="big" style="font-size:26px;margin-top:2px;letter-spacing:-0.02em">${rp(accBal(a))}</div>
-      </div>
-
-      <div class="row" style="margin-top:16px;padding-top:12px;border-top:1px solid var(--line)">
-        <button class="outline" style="font-size:12px;padding:6px 14px;border-radius:999px;display:inline-flex;align-items:center;gap:6px" onclick="filterByAcc('${a.id}')">
-          <span style="width:13px;height:13px;display:flex">${ICONS.trx}</span> Lihat Mutasi
+  ${S.acc.length ? `
+    <div class="card-carousel-wrap">
+      <div class="card-carousel ${S.acc.length === 1 ? 'single-card' : ''}" id="accsCardCarousel" data-dots="accsCardDots">
+        ${S.acc.map((a, idx) => accountCreditCardHtml(a, idx, accFlow[a.id])).join('')}
+        <button type="button" class="cc-add-slide" onclick="goAdd('accs')" title="Tambah Rekening Baru">
+          <span class="cc-add-circle">${ICONS.plus}</span>
+          <span>Tambah<br>Kartu</span>
         </button>
-        <div style="display:flex;gap:4px">
-          <button class="ghost" style="padding:6px 10px;font-size:12px" onclick="editRow('accounts','${a.id}')">Edit</button>
-          <button class="ghost danger" style="padding:6px 10px;font-size:12px" onclick="del('accounts','${a.id}')">Hapus</button>
-        </div>
       </div>
+      ${S.acc.length > 1 ? `
+        <div class="carousel-controls" id="accsCardDots">
+          ${S.acc.map((_, idx) => `<button type="button" class="carousel-dot ${idx === 0 ? 'active' : ''}" onclick="scrollCarouselTo('accsCardCarousel', ${idx})" aria-label="Kartu ${idx + 1}"></button>`).join('')}
+        </div>
+      ` : ''}
     </div>
-  `).join('') || '<div class="card mute" style="text-align:center;padding:32px">Belum ada rekening. Tekan tombol di atas untuk membuat rekening baru.</div>'}`;
+
+    <h2>Daftar Rekening</h2>
+    <div class="acc-list-card">
+      ${S.acc.map((a, idx) => {
+        const st = getAccountCardStyle(a, idx);
+        return `<div class="acc-list-row">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer" onclick="scrollCarouselTo('accsCardCarousel', ${idx})">
+            <span class="acc-swatch-dot" style="background:${st.dot}"></span>
+            <div style="min-width:0">
+              <b style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</b>
+              <span class="mute" style="font-size:11.5px">${getAccountTypeLabel(a.name)} · ${getCardDigits(a.id, idx)}</span>
+            </div>
+          </div>
+          <div style="text-align:right;flex-shrink:0">
+            <b class="num" style="font-size:14.5px;display:block">${rp(accBal(a))}</b>
+            <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:2px">
+              <button class="ghost" style="padding:2px 6px;font-size:11px" onclick="filterByAcc('${a.id}')">Mutasi</button>
+              <button class="ghost" style="padding:2px 6px;font-size:11px" onclick="editRow('accounts','${a.id}')">Edit</button>
+              <button class="ghost danger" style="padding:2px 6px;font-size:11px" onclick="del('accounts','${a.id}')">Hapus</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+  ` : '<div class="card mute" style="text-align:center;padding:32px">Belum ada rekening. Tekan tombol di atas untuk membuat kartu rekening pertama Anda.</div>'}`;
 }
 
 function filterByAcc(accId: string) {
@@ -2630,7 +2832,7 @@ function bindWindowGlobals() {
     openReportInNewTab: () => (window as any).openReportInNewTab && (window as any).openReportInNewTab(),
     exportXlsx, importCsv, downloadSampleCsv, exportBackupJson, restoreBackupJson,
     setTxPreset, setTxTypeFilter, clearSearchInput,
-    setInstFilter, setSettingsTab, setCur,
+    setInstFilter, setSettingsTab, setCur, scrollCarouselTo,
     dismissOnboard, duplicateTx, formatInputCurrency
   };
 
@@ -2734,6 +2936,7 @@ declare global {
     setInstFilter: (filter: 'active' | 'done') => void;
     setSettingsTab: (tab: string) => void;
     setCur: (cur: string) => void;
+    scrollCarouselTo: (carouselId: string, index: number) => void;
     dismissOnboard: () => void;
     duplicateTx: (id: string) => void;
     formatInputCurrency: (el: HTMLInputElement | null) => void;
