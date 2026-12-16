@@ -529,61 +529,124 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   margin: 0 14px;
 }
 
-/* ====== SWIPEABLE GLASS CREDIT CARD CAROUSEL ====== */
-.card-carousel-wrap {
+/* ====== STACKED 3D ISO CREDIT CARD DECK (1.586:1 REAL CARD RATIO) ====== */
+.card-deck-wrap {
   position: relative;
-  margin: 0 -16px 16px;
+  margin: 4px auto 18px;
+  max-width: 400px;
 }
-.card-carousel {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding-inline: 16px;
-  padding: 2px 16px 10px;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
+.card-deck-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.586 / 1;
+  perspective: 1100px;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  margin-bottom: 26px;
+}
+.card-deck-stage.single-card {
+  margin-bottom: 10px;
+}
+.deck-card {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  will-change: transform, opacity;
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease, filter 0.32s ease;
+  transform-origin: center 80%;
+}
+.deck-card[data-pos="0"] {
+  z-index: 4;
+  transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  opacity: 1;
   cursor: grab;
 }
-.card-carousel:active {
+.deck-card[data-pos="0"]:active {
   cursor: grabbing;
 }
-.card-carousel::-webkit-scrollbar {
-  display: none;
+.deck-card[data-pos="1"] {
+  z-index: 3;
+  transform: translate3d(0, 14px, -40px) scale(0.945);
+  opacity: 0.88;
+  pointer-events: none;
 }
-.card-slide {
-  flex: 0 0 88%;
-  max-width: 88%;
-  scroll-snap-align: center;
-  display: flex;
-  flex-direction: column;
+.deck-card[data-pos="2"] {
+  z-index: 2;
+  transform: translate3d(0, 26px, -80px) scale(0.89);
+  opacity: 0.65;
+  pointer-events: none;
 }
-.card-carousel.single-card .card-slide {
-  flex: 0 0 100%;
-  max-width: 100%;
+.deck-card[data-pos="back"] {
+  z-index: 1;
+  transform: translate3d(0, 34px, -110px) scale(0.84);
+  opacity: 0;
+  pointer-events: none;
 }
-.card-slide .fin-card-shell {
+.deck-card.is-dragging {
+  transition: none !important;
+  cursor: grabbing !important;
+}
+.deck-card.toss-left {
+  transform: translate3d(-135%, -26px, 0) rotate(-18deg) scale(0.94) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease !important;
+}
+.deck-card.toss-right {
+  transform: translate3d(135%, -26px, 0) rotate(18deg) scale(0.94) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease !important;
+}
+
+.deck-card .fin-card-shell,
+.deck-card .cc-shell {
   margin-bottom: 0;
   height: 100%;
+  width: 100%;
+  border-radius: 20px;
 }
-.card-slide .fin-card {
+.deck-card .fin-card,
+.deck-card .cc-card {
   height: 100%;
+  min-height: 0;
+  border-radius: 19px;
+  padding: 16px 18px 14px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 204px;
+}
+.deck-card .fin-card-top {
+  margin-bottom: 0;
+}
+.deck-card .fin-balance-num {
+  font-size: clamp(22px, 6.2vw, 29px);
+  margin: 2px 0 4px;
+}
+.deck-card .fin-sav-tag {
+  margin-bottom: 6px;
+  padding: 3px 10px;
+  font-size: 11px;
+}
+.deck-card .fin-flows-row {
+  padding: 8px 12px;
+  margin-top: 0;
+  border-radius: 12px;
+}
+.deck-card .fin-flow-val {
+  font-size: 13px;
 }
 
 /* Per-account Glass Credit Card Finishes */
 .cc-shell {
   position: relative;
-  border-radius: 22px;
+  border-radius: 20px;
   padding: 1px;
   height: 100%;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.48) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(255, 255, 255, 0.04) 100%);
-  box-shadow: 0 16px 34px -10px rgba(15, 23, 42, 0.32), 0 4px 12px -2px rgba(15, 23, 42, 0.16);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0.14) 48%, rgba(255, 255, 255, 0.04) 100%);
+  box-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.36), 0 4px 12px -2px rgba(15, 23, 42, 0.18);
   overflow: hidden;
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .cc-shell::before {
   content: '';
@@ -599,7 +662,7 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   right: -50px;
   top: -60px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 70%);
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.25) 0%, rgba(255, 255, 255, 0) 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -625,16 +688,9 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
 .cc-card {
   position: relative;
   z-index: 1;
-  height: 100%;
-  min-height: 204px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 58%, rgba(15, 23, 42, 0.16) 100%);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.04) 58%, rgba(15, 23, 42, 0.16) 100%);
   backdrop-filter: blur(22px) saturate(150%);
   -webkit-backdrop-filter: blur(22px) saturate(150%);
-  border-radius: 21px;
-  padding: 18px 20px 16px;
   color: #ffffff;
 }
 .cc-top {
@@ -644,23 +700,24 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   gap: 8px;
 }
 .cc-type-pill {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  padding: 4px 10px;
+  padding: 3px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.22);
   color: rgba(255, 255, 255, 0.92);
 }
 .cc-mid {
-  margin: 14px 0 10px;
+  margin: auto 0;
+  padding: 4px 0;
 }
 .cc-name {
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.82);
+  color: rgba(255, 255, 255, 0.84);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -668,17 +725,17 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
 }
 .cc-digits {
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: 11px;
   letter-spacing: 0.08em;
-  color: rgba(255, 255, 255, 0.65);
+  color: rgba(255, 255, 255, 0.68);
 }
 .cc-balance {
-  font-size: 28px;
+  font-size: clamp(22px, 6.2vw, 28px);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.15;
   color: #ffffff;
-  margin-top: 4px;
+  margin-top: 3px;
   font-variant-numeric: tabular-nums;
 }
 .cc-foot {
@@ -686,92 +743,93 @@ button.outline:hover { background: var(--card-subtle); border-color: var(--main)
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding-top: 10px;
+  padding-top: 8px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
 .cc-mini-flow {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .cc-mini-flow .in-v { color: #34d399; }
 .cc-mini-flow .out-v { color: #fb7185; }
 .cc-foot-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  flex-shrink: 0;
 }
 .cc-action-pill {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 5px 10px;
+  padding: 4px 9px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.16);
   border: 1px solid rgba(255, 255, 255, 0.22);
   color: #ffffff;
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   cursor: pointer;
   transition: background 0.15s ease;
 }
 .cc-action-pill:hover {
-  background: rgba(255, 255, 255, 0.26);
+  background: rgba(255, 255, 255, 0.28);
   transform: none;
 }
 
-.cc-add-slide {
-  flex: 0 0 132px;
-  max-width: 132px;
-  scroll-snap-align: end;
-  min-height: 204px;
-  border-radius: 22px;
-  border: 1.5px dashed var(--line-strong);
-  background: var(--card-subtle);
-  color: var(--ink-secondary);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  cursor: pointer;
-  padding: 16px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
-}
-.cc-add-slide:hover {
-  border-color: var(--main);
-  background: var(--main-light);
-  color: var(--main);
-  transform: none;
-}
-.cc-add-circle {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--card);
-  border: 1px solid var(--line);
+/* Deck Controls Bar */
+.deck-controls {
   display: flex;
   align-items: center;
-  justify-content: center;
-  color: var(--main);
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 4px;
 }
-.cc-add-circle svg {
-  width: 20px;
-  height: 20px;
-}
-
-.carousel-controls {
+.deck-dots {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin-top: 2px;
+  flex: 1;
+}
+.deck-nav-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid var(--line);
+  color: var(--ink-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.deck-nav-btn svg {
+  width: 15px;
+  height: 15px;
+}
+.deck-nav-btn:hover {
+  background: var(--card-subtle);
+  border-color: var(--line-strong);
+  color: var(--ink);
+  transform: none;
+}
+.deck-hint {
+  text-align: center;
+  font-size: 11px;
+  color: var(--mute);
+  margin-top: 4px;
 }
 .carousel-dot {
   width: 6px;

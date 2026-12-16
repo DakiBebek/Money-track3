@@ -1208,14 +1208,14 @@ function aggregateMonthStats(m: string) {
   return { inc, exp, prevExp, cat, data, accFlow };
 }
 
-function accountCreditCardHtml(a: AccountRow, idx: number, flow?: { inc: number; exp: number }) {
+function accountCreditCardHtml(a: AccountRow, idx: number, flow?: { inc: number; exp: number }, deckPos = '0') {
   const st = getAccountCardStyle(a, idx);
   const typeLbl = getAccountTypeLabel(a.name);
   const digits = getCardDigits(a.id, idx);
   const fInc = flow ? flow.inc : 0;
   const fExp = flow ? flow.exp : 0;
 
-  return `<div class="card-slide">
+  return `<div class="deck-card" data-pos="${deckPos}">
     <div class="cc-shell ${st.cls}">
       <div class="cc-card">
         <div class="cc-top">
@@ -1249,57 +1249,202 @@ function accountCreditCardHtml(a: AccountRow, idx: number, flow?: { inc: number;
   </div>`;
 }
 
-function scrollCarouselTo(carouselId: string, index: number) {
-  const track = document.getElementById(carouselId);
-  if (!track) return;
-  const slides = track.querySelectorAll('.card-slide');
-  const target = slides[index] as HTMLElement | undefined;
-  if (target) target.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+const DECK_STATE: Record<string, number> = { homeCardDeck: 0, accsCardDeck: 0 };
+
+function getDeckPosAttr(cardIdx: number, activeIdx: number, total: number): string {
+  const rel = (cardIdx - activeIdx + total) % total;
+  if (rel === 0) return '0';
+  if (rel === 1) return '1';
+  if (rel === 2) return '2';
+  return 'back';
+}
+
+function syncDeckDOM(deckId: string, skipCard?: HTMLElement | null) {
+  const stage = document.getElementById(deckId);
+  if (!stage) return;
+  const cards = Array.from(stage.querySelectorAll<HTMLElement>('.deck-card'));
+  const total = cards.length;
+  if (!total) return;
+  const activeIdx = ((DECK_STATE[deckId] || 0) % total + total) % total;
+  DECK_STATE[deckId] = activeIdx;
+
+  cards.forEach((card, i) => {
+    if (card === skipCard) return;
+    card.style.transform = '';
+    card.style.opacity = '';
+    card.style.transition = '';
+    card.classList.remove('is-dragging', 'toss-left', 'toss-right');
+    card.setAttribute('data-pos', getDeckPosAttr(i, activeIdx, total));
+  });
+
+  const dotsId = stage.dataset.dots;
+  const dotsWrap = dotsId ? document.getElementById(dotsId) : null;
+  if (dotsWrap) {
+    dotsWrap.querySelectorAll('.carousel-dot').forEach((d, idx) => d.classList.toggle('active', idx === activeIdx));
+  }
+}
+
+function tossDeckCard(deckId: string, dir: 1 | -1) {
+  const stage = document.getElementById(deckId);
+  if (!stage) return;
+  const cards = Array.from(stage.querySelectorAll<HTMLElement>('.deck-card'));
+  const total = cards.length;
+  if (total <= 1) return;
+
+  const activeIdx = ((DECK_STATE[deckId] || 0) % total + total) % total;
+  const frontCard = cards[activeIdx];
+  const nextIdx = (activeIdx + (dir === 1 ? 1 : -1) + total) % total;
+  DECK_STATE[deckId] = nextIdx;
+
+  if (frontCard) {
+    frontCard.classList.remove('is-dragging');
+    frontCard.style.transform = '';
+    frontCard.style.opacity = '';
+    frontCard.style.transition = '';
+    frontCard.classList.add(dir === 1 ? 'toss-left' : 'toss-right');
+  }
+
+  // Segera naikkan kartu berikutnya ke depan saat kartu atas dilempar
+  syncDeckDOM(deckId, frontCard);
+
+  if (frontCard) {
+    setTimeout(() => {
+      frontCard.classList.remove('toss-left', 'toss-right');
+      frontCard.style.transition = 'none';
+      frontCard.setAttribute('data-pos', getDeckPosAttr(activeIdx, DECK_STATE[deckId], total));
+      void frontCard.offsetWidth;
+      frontCard.style.transition = '';
+    }, 310);
+  }
+}
+
+function jumpDeckTo(deckId: string, targetIdx: number) {
+  const stage = document.getElementById(deckId);
+  if (!stage) return;
+  const cards = Array.from(stage.querySelectorAll<HTMLElement>('.deck-card'));
+  const total = cards.length;
+  if (total <= 1) return;
+  const curIdx = ((DECK_STATE[deckId] || 0) % total + total) % total;
+  if (curIdx === targetIdx) return;
+
+  const frontCard = cards[curIdx];
+  const dir: 1 | -1 = targetIdx > curIdx ? 1 : -1;
+  DECK_STATE[deckId] = targetIdx;
+
+  if (frontCard) {
+    frontCard.classList.add(dir === 1 ? 'toss-left' : 'toss-right');
+  }
+  syncDeckDOM(deckId, frontCard);
+
+  if (frontCard) {
+    setTimeout(() => {
+      frontCard.classList.remove('toss-left', 'toss-right');
+      frontCard.style.transition = 'none';
+      frontCard.setAttribute('data-pos', getDeckPosAttr(curIdx, DECK_STATE[deckId], total));
+      void frontCard.offsetWidth;
+      frontCard.style.transition = '';
+    }, 310);
+  }
 }
 
 function initCarousels() {
-  document.querySelectorAll<HTMLElement>('.card-carousel[data-dots]').forEach(track => {
-    const dotsId = track.dataset.dots;
-    const dotsWrap = dotsId ? document.getElementById(dotsId) : null;
-    const slides = Array.from(track.querySelectorAll<HTMLElement>('.card-slide'));
+  document.querySelectorAll<HTMLElement>('.card-deck-stage').forEach(stage => {
+    const deckId = stage.id;
+    const cards = Array.from(stage.querySelectorAll<HTMLElement>('.deck-card'));
+    if (cards.length <= 1) return;
 
-    if (dotsWrap && slides.length > 1) {
-      let ticking = false;
-      const updateDots = () => {
-        ticking = false;
-        const center = track.scrollLeft + track.clientWidth / 2;
-        let bestIdx = 0;
-        let bestDist = Infinity;
-        for (let i = 0; i < slides.length; i++) {
-          const sCenter = slides[i].offsetLeft + slides[i].offsetWidth / 2;
-          const dist = Math.abs(sCenter - center);
-          if (dist < bestDist) { bestDist = dist; bestIdx = i; }
-        }
-        const dots = dotsWrap.querySelectorAll('.carousel-dot');
-        dots.forEach((d, idx) => d.classList.toggle('active', idx === bestIdx));
-      };
-      track.addEventListener('scroll', () => {
-        if (!ticking) { ticking = true; requestAnimationFrame(updateDots); }
-      }, { passive: true });
-    }
+    let dragging = false;
+    let lockedAxis: 'x' | 'y' | null = null;
+    let startX = 0, startY = 0, lastDx = 0, startTime = 0;
+    let activeCard: HTMLElement | null = null;
+    let nextCard: HTMLElement | null = null;
 
-    // Desktop mouse drag-to-scroll
-    let isDown = false, startX = 0, startScroll = 0;
-    track.addEventListener('mousedown', (e) => {
+    const resetDragVisuals = () => {
+      if (activeCard) {
+        activeCard.classList.remove('is-dragging');
+        activeCard.style.transform = '';
+        activeCard.style.opacity = '';
+      }
+      if (nextCard) {
+        nextCard.style.transition = '';
+        nextCard.style.transform = '';
+        nextCard.style.opacity = '';
+      }
+    };
+
+    stage.addEventListener('pointerdown', (e) => {
       if ((e.target as HTMLElement).closest('button, input, label, a')) return;
-      isDown = true;
-      startX = e.pageX - track.offsetLeft;
-      startScroll = track.scrollLeft;
+      const front = stage.querySelector<HTMLElement>('.deck-card[data-pos="0"]');
+      if (!front) return;
+      dragging = true;
+      lockedAxis = null;
+      startX = e.clientX;
+      startY = e.clientY;
+      lastDx = 0;
+      startTime = Date.now();
+      activeCard = front;
+      nextCard = stage.querySelector<HTMLElement>('.deck-card[data-pos="1"]');
+      try { stage.setPointerCapture(e.pointerId); } catch {}
     });
-    const endDrag = () => { isDown = false; };
-    track.addEventListener('mouseleave', endDrag);
-    track.addEventListener('mouseup', endDrag);
-    track.addEventListener('mousemove', (e) => {
-      if (!isDown) return;
-      e.preventDefault();
-      const x = e.pageX - track.offsetLeft;
-      track.scrollLeft = startScroll - (x - startX) * 1.4;
+
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragging || !activeCard) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+
+      if (!lockedAxis) {
+        if (Math.abs(dx) < 6 && Math.abs(dy) < 6) return;
+        lockedAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        if (lockedAxis === 'y') {
+          dragging = false;
+          return;
+        }
+        activeCard.classList.add('is-dragging');
+      }
+
+      lastDx = dx;
+      const tilt = dx * 0.062;
+      const liftY = dy * 0.14 - Math.min(24, Math.abs(dx) * 0.08);
+      activeCard.style.transform = `translate3d(${dx}px, ${liftY}px, 0) rotate(${tilt}deg)`;
+
+      // Dinamika kartu di belakang ikut naik saat kartu depan ditarik
+      if (nextCard) {
+        const p = Math.min(1, Math.abs(dx) / 145);
+        nextCard.style.transition = 'none';
+        nextCard.style.transform = `translate3d(0, ${(14 * (1 - p)).toFixed(1)}px, ${(-40 * (1 - p)).toFixed(1)}px) scale(${(0.945 + 0.055 * p).toFixed(4)})`;
+        nextCard.style.opacity = String((0.88 + 0.12 * p).toFixed(3));
+      }
     });
+
+    const finishDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      if (lockedAxis !== 'x') {
+        resetDragVisuals();
+        activeCard = null;
+        nextCard = null;
+        return;
+      }
+
+      const elapsed = Math.max(1, Date.now() - startTime);
+      const velocity = Math.abs(lastDx) / elapsed;
+      if (Math.abs(lastDx) > 66 || (Math.abs(lastDx) > 28 && velocity > 0.38)) {
+        const dir: 1 | -1 = lastDx < 0 ? 1 : -1;
+        if (nextCard) {
+          nextCard.style.transition = '';
+          nextCard.style.transform = '';
+          nextCard.style.opacity = '';
+        }
+        tossDeckCard(deckId, dir);
+      } else {
+        resetDragVisuals();
+      }
+      activeCard = null;
+      nextCard = null;
+    };
+
+    stage.addEventListener('pointerup', finishDrag);
+    stage.addEventListener('pointercancel', finishDrag);
   });
 }
 
@@ -1374,6 +1519,8 @@ function home() {
   const cashflow = inc - exp;
   const username = (CURRENT_USER && CURRENT_USER.user_metadata && CURRENT_USER.user_metadata.username) || 'Kawan';
   const totalSlides = 1 + S.acc.length;
+  const homeActive = ((DECK_STATE.homeCardDeck || 0) % totalSlides + totalSlides) % totalSlides;
+  DECK_STATE.homeCardDeck = homeActive;
 
   return `<div class="wrap" style="padding-top: 16px">
     <!-- Top Bar -->
@@ -1395,10 +1542,10 @@ function home() {
       </div>
     </div>
 
-    <!-- Swipeable Glass Credit Card Carousel (Total + Per Account) -->
-    <div class="card-carousel-wrap">
-      <div class="card-carousel ${totalSlides === 1 ? 'single-card' : ''}" id="homeCardCarousel" data-dots="homeCardDots">
-        <div class="card-slide">
+    <!-- Stacked 3D ISO Credit Card Deck (Total + Per Account) -->
+    <div class="card-deck-wrap">
+      <div class="card-deck-stage ${totalSlides === 1 ? 'single-card' : ''}" id="homeCardDeck" data-dots="homeCardDots">
+        <div class="deck-card" data-pos="${getDeckPosAttr(0, homeActive, totalSlides)}">
           <div class="fin-card-shell">
             <div class="fin-card">
               <div class="fin-card-top">
@@ -1416,17 +1563,17 @@ function home() {
                 </div>
               </div>
 
-              ${m !== thisMonth ? `<div class="mute" style="margin-bottom:8px;font-size:11.5px;color:rgba(255,255,255,0.75)">Periode lampau · <a href="#" onclick="S.month='${thisMonth}';render();return false" style="color:#fff;text-decoration:underline">Kembali ke bulan ini</a></div>` : ''}
-
-              <div class="fin-balance-num">${rp(total)}</div>
-
-              ${savTotalVal > 0 ? `
-                <div class="fin-sav-tag" onclick="S.tab='sav';render()" title="Buka Tabungan">
-                  <span class="fin-sav-ic">${ICONS.sav}</span>
-                  <span>Tabungan Terpisah: <b>${rp(savTotalVal)}</b></span>
-                  <span class="fin-sav-arrow">${ICONS.chevronRight}</span>
-                </div>
-              ` : ''}
+              <div class="cc-mid">
+                ${m !== thisMonth ? `<div style="font-size:10.5px;color:rgba(255,255,255,0.75);margin-bottom:2px">Periode lampau · <a href="#" onclick="S.month='${thisMonth}';render();return false" style="color:#fff;text-decoration:underline">Bulan ini</a></div>` : ''}
+                <div class="fin-balance-num">${rp(total)}</div>
+                ${savTotalVal > 0 ? `
+                  <div class="fin-sav-tag" onclick="S.tab='sav';render()" title="Buka Tabungan">
+                    <span class="fin-sav-ic">${ICONS.sav}</span>
+                    <span>Tabungan: <b>${rp(savTotalVal)}</b></span>
+                    <span class="fin-sav-arrow">${ICONS.chevronRight}</span>
+                  </div>
+                ` : ''}
+              </div>
 
               <div class="fin-flows-row">
                 <div class="fin-flow-col in-col">
@@ -1443,18 +1590,18 @@ function home() {
           </div>
         </div>
 
-        ${S.acc.map((a, idx) => accountCreditCardHtml(a, idx, accFlow[a.id])).join('')}
-
-        <button type="button" class="cc-add-slide" onclick="goAdd('accs')" title="Tambah Rekening Baru">
-          <span class="cc-add-circle">${ICONS.plus}</span>
-          <span>Tambah<br>Kartu</span>
-        </button>
+        ${S.acc.map((a, idx) => accountCreditCardHtml(a, idx, accFlow[a.id], getDeckPosAttr(idx + 1, homeActive, totalSlides))).join('')}
       </div>
 
       ${totalSlides > 1 ? `
-        <div class="carousel-controls" id="homeCardDots">
-          ${Array.from({ length: totalSlides }, (_, idx) => `<button type="button" class="carousel-dot ${idx === 0 ? 'active' : ''}" onclick="scrollCarouselTo('homeCardCarousel', ${idx})" aria-label="Kartu ${idx + 1}"></button>`).join('')}
+        <div class="deck-controls">
+          <button type="button" class="deck-nav-btn" onclick="tossDeckCard('homeCardDeck', -1)" aria-label="Kartu sebelumnya">${ICONS.chevronLeft}</button>
+          <div class="deck-dots" id="homeCardDots">
+            ${Array.from({ length: totalSlides }, (_, idx) => `<button type="button" class="carousel-dot ${idx === homeActive ? 'active' : ''}" onclick="jumpDeckTo('homeCardDeck', ${idx})" aria-label="Kartu ${idx + 1}"></button>`).join('')}
+          </div>
+          <button type="button" class="deck-nav-btn" onclick="tossDeckCard('homeCardDeck', 1)" aria-label="Kartu berikutnya">${ICONS.chevronRight}</button>
         </div>
+        <div class="deck-hint">Geser atau lempar kartu ke kiri/kanan untuk ganti rekening</div>
       ` : ''}
     </div>
 
@@ -1769,11 +1916,14 @@ function trx() {
 function accs() {
   const { accFlow } = aggregateMonthStats(S.month);
   const totalAll = S.acc.reduce((s, a) => s + accBal(a), 0);
+  const accCount = S.acc.length;
+  const accActive = accCount ? ((DECK_STATE.accsCardDeck || 0) % accCount + accCount) % accCount : 0;
+  DECK_STATE.accsCardDeck = accActive;
 
   return `<div class="row" style="margin:14px 0 12px">
     <div>
       <h1 style="margin:0;padding:0">Rekening & Dompet</h1>
-      <div class="mute" style="font-size:12px">Total likuiditas: <b style="color:var(--ink)">${rp(totalAll)}</b> · ${S.acc.length} kartu</div>
+      <div class="mute" style="font-size:12px">Total likuiditas: <b style="color:var(--ink)">${rp(totalAll)}</b> · ${accCount} kartu</div>
     </div>
   </div>
   <div style="display:flex;gap:8px;margin-bottom:14px">
@@ -1781,19 +1931,20 @@ function accs() {
     <button class="outline" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px" onclick="openTransfer()"><span style="width:15px;height:15px;display:flex">${ICONS.transfer}</span> Transfer Saldo</button>
   </div>
 
-  ${S.acc.length ? `
-    <div class="card-carousel-wrap">
-      <div class="card-carousel ${S.acc.length === 1 ? 'single-card' : ''}" id="accsCardCarousel" data-dots="accsCardDots">
-        ${S.acc.map((a, idx) => accountCreditCardHtml(a, idx, accFlow[a.id])).join('')}
-        <button type="button" class="cc-add-slide" onclick="goAdd('accs')" title="Tambah Rekening Baru">
-          <span class="cc-add-circle">${ICONS.plus}</span>
-          <span>Tambah<br>Kartu</span>
-        </button>
+  ${accCount ? `
+    <div class="card-deck-wrap">
+      <div class="card-deck-stage ${accCount === 1 ? 'single-card' : ''}" id="accsCardDeck" data-dots="accsCardDots">
+        ${S.acc.map((a, idx) => accountCreditCardHtml(a, idx, accFlow[a.id], getDeckPosAttr(idx, accActive, accCount))).join('')}
       </div>
-      ${S.acc.length > 1 ? `
-        <div class="carousel-controls" id="accsCardDots">
-          ${S.acc.map((_, idx) => `<button type="button" class="carousel-dot ${idx === 0 ? 'active' : ''}" onclick="scrollCarouselTo('accsCardCarousel', ${idx})" aria-label="Kartu ${idx + 1}"></button>`).join('')}
+      ${accCount > 1 ? `
+        <div class="deck-controls">
+          <button type="button" class="deck-nav-btn" onclick="tossDeckCard('accsCardDeck', -1)" aria-label="Kartu sebelumnya">${ICONS.chevronLeft}</button>
+          <div class="deck-dots" id="accsCardDots">
+            ${S.acc.map((_, idx) => `<button type="button" class="carousel-dot ${idx === accActive ? 'active' : ''}" onclick="jumpDeckTo('accsCardDeck', ${idx})" aria-label="Kartu ${idx + 1}"></button>`).join('')}
+          </div>
+          <button type="button" class="deck-nav-btn" onclick="tossDeckCard('accsCardDeck', 1)" aria-label="Kartu berikutnya">${ICONS.chevronRight}</button>
         </div>
+        <div class="deck-hint">Geser atau lempar kartu ke kiri/kanan</div>
       ` : ''}
     </div>
 
@@ -1802,7 +1953,7 @@ function accs() {
       ${S.acc.map((a, idx) => {
         const st = getAccountCardStyle(a, idx);
         return `<div class="acc-list-row">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer" onclick="scrollCarouselTo('accsCardCarousel', ${idx})">
+          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer" onclick="jumpDeckTo('accsCardDeck', ${idx})">
             <span class="acc-swatch-dot" style="background:${st.dot}"></span>
             <div style="min-width:0">
               <b style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</b>
@@ -2832,7 +2983,7 @@ function bindWindowGlobals() {
     openReportInNewTab: () => (window as any).openReportInNewTab && (window as any).openReportInNewTab(),
     exportXlsx, importCsv, downloadSampleCsv, exportBackupJson, restoreBackupJson,
     setTxPreset, setTxTypeFilter, clearSearchInput,
-    setInstFilter, setSettingsTab, setCur, scrollCarouselTo,
+    setInstFilter, setSettingsTab, setCur, tossDeckCard, jumpDeckTo,
     dismissOnboard, duplicateTx, formatInputCurrency
   };
 
@@ -2936,7 +3087,8 @@ declare global {
     setInstFilter: (filter: 'active' | 'done') => void;
     setSettingsTab: (tab: string) => void;
     setCur: (cur: string) => void;
-    scrollCarouselTo: (carouselId: string, index: number) => void;
+    tossDeckCard: (deckId: string, dir: 1 | -1) => void;
+    jumpDeckTo: (deckId: string, targetIdx: number) => void;
     dismissOnboard: () => void;
     duplicateTx: (id: string) => void;
     formatInputCurrency: (el: HTMLInputElement | null) => void;
