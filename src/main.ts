@@ -1898,8 +1898,11 @@ function trx() {
     return `
       <div class="tx-group-card">
         <div class="tx-group-header">
-          <span>${dayLabel} <span class="mute" style="font-size:10.5px;font-weight:500">· ${date}</span></span>
-          <span style="display:flex;gap:8px">
+          <div style="display:flex;align-items:center;gap:8px;min-width:0">
+            <span>${dayLabel} <span class="mute" style="font-size:10.5px;font-weight:500">· ${date}</span></span>
+            <button type="button" class="tx-receipt-btn" onclick="openDailyReceipt('${date}')" title="Lihat struk harian">${ICONS.catBill} <span>Struk</span></button>
+          </div>
+          <span style="display:flex;gap:8px;flex-shrink:0">
             ${dayInc ? `<span class="in" style="font-weight:700">+${rp(dayInc)}</span>` : ''}
             ${dayExp ? `<span class="out" style="font-weight:700">-${rp(dayExp)}</span>` : ''}
           </span>
@@ -1945,6 +1948,187 @@ function trx() {
       </div>
     `).join('')}
   ` : ''}`;
+}
+
+function closeReceiptModal() {
+  const m = document.getElementById('duitkuReceiptModal');
+  if (m) m.remove();
+}
+
+function buildReceiptBarcode(seed: string): { barsHtml: string; serial: string } {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) {
+    h ^= seed.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  const widths = [1.5, 2.5, 1, 3, 2, 1, 2.5, 1.5];
+  let bars = '';
+  for (let i = 0; i < 42; i++) {
+    const bit = Math.abs((h >> (i % 24)) + i * 7) % widths.length;
+    bars += `<i style="width:${widths[bit]}px"></i>`;
+  }
+  const cleanDate = seed.replace(/[^0-9]/g, '').slice(0, 8).padEnd(8, '0');
+  const tail = String(Math.abs(h) % 9000 + 1000);
+  return {
+    barsHtml: bars,
+    serial: `${cleanDate.slice(0, 4)} ${cleanDate.slice(4, 8)} ${tail}`
+  };
+}
+
+function buildDailyReceiptPlainText(dateStr: string): string {
+  const items = S.tx.filter(t => t.date === dateStr);
+  const inc = sum(items, 'income'), exp = sum(items, 'expense'), net = inc - exp;
+  const dObj = new Date(dateStr + 'T00:00:00');
+  const tgl = dObj.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  const uname = ((CURRENT_USER && CURRENT_USER.user_metadata && CURRENT_USER.user_metadata.username) || 'PENGGUNA').toUpperCase();
+  const noStruk = `STRK-${dateStr.replace(/-/g, '')}-${String(items.length).padStart(2, '0')}`;
+
+  const lines: string[] = [
+    '        ** DUITKU **',
+    '   CATATAN KEUANGAN PRIBADI',
+    '================================',
+    `TGL   : ${tgl}`,
+    `NO.   : ${noStruk}`,
+    `USER  : ${uname}`,
+    '--------------------------------'
+  ];
+
+  items.forEach((t, idx) => {
+    const title = (t.category || 'LAINNYA').toUpperCase();
+    const sign = t.type === 'income' ? '+' : '-';
+    lines.push(`${idx + 1}. ${title}`);
+    lines.push(`   [${accName(t.account_id)}]${t.note ? ' ' + t.note : ''}`);
+    lines.push(`   ${sign}${rp(t.amount)}`);
+  });
+
+  lines.push('--------------------------------');
+  lines.push(`JML ITEM     : ${items.length} TRANSAKSI`);
+  if (inc > 0) lines.push(`TOTAL MASUK  : +${rp(inc)}`);
+  if (exp > 0) lines.push(`TOTAL KELUAR : -${rp(exp)}`);
+  lines.push('================================');
+  lines.push(`ARUS KAS NET : ${net >= 0 ? '+' : '-'}${rp(Math.abs(net))}`);
+  lines.push('================================');
+  lines.push('  TERIMA KASIH TELAH MENCATAT');
+  lines.push('  KEUANGAN ANDA BERSAMA DUITKU');
+  return lines.join('\n');
+}
+
+async function copyDailyReceiptText(dateStr: string) {
+  const text = buildDailyReceiptPlainText(dateStr);
+  try {
+    await navigator.clipboard.writeText(text);
+    toast('Teks struk berhasil disalin!', 'success');
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+    toast('Teks struk berhasil disalin!', 'success');
+  }
+}
+
+function openDailyReceipt(dateStr: string) {
+  const items = S.tx.filter(t => t.date === dateStr);
+  if (!items.length) return toast('Tidak ada transaksi pada tanggal ini.', 'info');
+
+  closeReceiptModal();
+  const inc = sum(items, 'income'), exp = sum(items, 'expense'), net = inc - exp;
+  const dObj = new Date(dateStr + 'T00:00:00');
+  const tglFull = dObj.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+  const uname = ((CURRENT_USER && CURRENT_USER.user_metadata && CURRENT_USER.user_metadata.username) || 'PENGGUNA').toUpperCase();
+  const noStruk = `STRK-${dateStr.replace(/-/g, '')}-${String(items.length).padStart(2, '0')}`;
+  const usedAccs = [...new Set(items.map(t => accName(t.account_id)))].join(', ');
+  const { barsHtml, serial } = buildReceiptBarcode(noStruk + '-' + exp + '-' + inc);
+
+  const modal = document.createElement('div');
+  modal.id = 'duitkuReceiptModal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', `Struk Transaksi ${tglFull}`);
+  modal.innerHTML = `
+    <div class="receipt-backdrop" onclick="closeReceiptModal()"></div>
+    <div class="receipt-stage">
+      <div class="thermal-paper-scroll">
+        <div class="thermal-paper">
+          <div class="rcpt-center">
+            <div class="rcpt-brand">DUITKU</div>
+            <div class="rcpt-sub">CATATAN KEUANGAN PRIBADI</div>
+          </div>
+
+          <div class="rcpt-sep-double"></div>
+
+          <div class="rcpt-meta">
+            <div class="rcpt-meta-row"><span>TANGGAL</span><span>${esc(tglFull)}</span></div>
+            <div class="rcpt-meta-row"><span>NO. STRUK</span><span>${esc(noStruk)}</span></div>
+            <div class="rcpt-meta-row"><span>KASIR/USER</span><span>${esc(uname)}</span></div>
+            <div class="rcpt-meta-row"><span>STATUS</span><span>TERCATAT / LUNAS</span></div>
+          </div>
+
+          <div class="rcpt-sep-dash"></div>
+
+          <div class="rcpt-items">
+            ${items.map((t, idx) => `
+              <div>
+                <div class="rcpt-item-top">
+                  <span class="rcpt-item-name">${idx + 1}. ${esc((t.category || 'LAINNYA').toUpperCase())}</span>
+                  <span class="rcpt-item-amt ${t.type === 'income' ? 'in' : 'out'}">${t.type === 'income' ? '+' : '-'}${rp(t.amount)}</span>
+                </div>
+                <div class="rcpt-item-sub">
+                  <span>[${esc(accName(t.account_id))}]${t.note ? ' ' + esc(t.note) : ''}</span>
+                  <span>${t.type === 'income' ? 'CR' : 'DB'}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+
+          <div class="rcpt-sep-dash"></div>
+
+          <div class="rcpt-total-row"><span>JML ITEM</span><span>${items.length} TRANSAKSI</span></div>
+          ${inc > 0 ? `<div class="rcpt-total-row"><span>TOTAL MASUK</span><span style="color:#047857;font-weight:700">+${rp(inc)}</span></div>` : ''}
+          ${exp > 0 ? `<div class="rcpt-total-row"><span>TOTAL KELUAR</span><span style="font-weight:700">-${rp(exp)}</span></div>` : ''}
+
+          <div class="rcpt-sep-double"></div>
+
+          <div class="rcpt-grand">
+            <span>ARUS KAS NET</span>
+            <span style="color:${net >= 0 ? '#047857' : '#be123c'}">${net >= 0 ? '+' : '-'}${rp(Math.abs(net))}</span>
+          </div>
+
+          <div class="rcpt-meta" style="margin-top:6px">
+            <div class="rcpt-meta-row"><span>METODE/AKUN</span><span style="text-align:right">${esc(usedAccs)}</span></div>
+          </div>
+
+          <div class="rcpt-barcode-wrap">
+            <div class="rcpt-barcode" aria-hidden="true">${barsHtml}</div>
+            <div class="rcpt-barcode-num">${serial}</div>
+          </div>
+
+          <div class="rcpt-foot">
+            TERIMA KASIH TELAH MENCATAT<br>
+            KEUANGAN ANDA BERSAMA DUITKU<br>
+            --- SIMPAN SEBAGAI BUKTI ---
+          </div>
+        </div>
+      </div>
+
+      <div class="receipt-actions no-print">
+        <button type="button" class="rcpt-btn-sec" onclick="copyDailyReceiptText('${dateStr}')">
+          <span style="width:14px;height:14px;display:flex">${ICONS.copy}</span>
+          <span>Salin Teks</span>
+        </button>
+        <button type="button" onclick="window.print()">
+          <span style="width:14px;height:14px;display:flex">${ICONS.print}</span>
+          <span>Cetak / PDF</span>
+        </button>
+        <button type="button" class="rcpt-btn-close" onclick="closeReceiptModal()" aria-label="Tutup struk">
+          <span style="width:16px;height:16px;display:flex">${ICONS.close}</span>
+        </button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
 }
 
 // ====== VIEW: REKENING & DOMPET DIGITAL ======
@@ -3033,6 +3217,7 @@ function bindWindowGlobals() {
     uploadProfilePhoto, setPresetAvatar, removeAvatar, saveUsername, changePassword,
     logout, login, signup, sendReset, finishRecovery, toggleForgot,
     promptGeminiKey, saveGeminiKey, scanReceipt, printMonthlyReport, closePrintModal,
+    openDailyReceipt, closeReceiptModal, copyDailyReceiptText,
     openReportInNewTab: () => (window as any).openReportInNewTab && (window as any).openReportInNewTab(),
     exportXlsx, importCsv, downloadSampleCsv, exportBackupJson, restoreBackupJson,
     setTxPreset, setTxTypeFilter, clearSearchInput,
@@ -3061,6 +3246,8 @@ bindWindowGlobals();
 if (typeof document !== 'undefined') {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const rcptM = document.getElementById('duitkuReceiptModal');
+      if (rcptM) { closeReceiptModal(); return; }
       const savM = document.getElementById('savModal');
       if (savM) { savM.remove(); return; }
       const printM = document.getElementById('duitkuPrintModal');
@@ -3128,6 +3315,9 @@ declare global {
     scanReceipt: (file: File, p?: string) => void;
     printMonthlyReport: (m?: string) => void;
     closePrintModal: () => void;
+    openDailyReceipt: (dateStr: string) => void;
+    closeReceiptModal: () => void;
+    copyDailyReceiptText: (dateStr: string) => void;
     openReportInNewTab: () => void;
     exportXlsx: () => void;
     importCsv: (file: File) => void;

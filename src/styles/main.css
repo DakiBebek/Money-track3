@@ -2117,10 +2117,10 @@ nav button {
 }
 
 @media print {
-  body > *:not(#duitkuPrintModal) {
+  body > *:not(#duitkuPrintModal):not(#duitkuReceiptModal) {
     display: none !important;
   }
-  #duitkuPrintModal {
+  #duitkuPrintModal, #duitkuReceiptModal {
     position: static !important;
     inset: auto !important;
     padding: 0 !important;
@@ -2128,7 +2128,7 @@ nav button {
     display: block !important;
     background: transparent !important;
   }
-  .print-modal-backdrop, .print-actions-bar, .no-print {
+  .print-modal-backdrop, .print-actions-bar, .no-print, .receipt-backdrop, .receipt-actions {
     display: none !important;
   }
   .print-modal-container {
@@ -2142,4 +2142,260 @@ nav button {
     padding: 0 !important;
     overflow: visible !important;
   }
+  .thermal-paper {
+    box-shadow: none !important;
+    margin: 0 auto !important;
+    background: #ffffff !important;
+  }
+}
+
+/* ====== AUTHENTIC THERMAL PAPER RECEIPT (STRUK HARIAN) ====== */
+.tx-receipt-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.tx-receipt-btn svg {
+  width: 12px;
+  height: 12px;
+}
+.tx-receipt-btn:hover {
+  border-color: var(--main);
+  color: var(--main);
+  background: var(--main-light);
+  transform: none;
+}
+
+#duitkuReceiptModal {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  overflow-y: auto;
+}
+.receipt-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(9, 13, 22, 0.72);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  animation: fadeIn 0.18s ease-out;
+}
+.receipt-stage {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 356px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: receiptPrintIn 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes receiptPrintIn {
+  from { opacity: 0; transform: translateY(-22px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.thermal-paper-scroll {
+  width: 100%;
+  overflow-y: auto;
+  padding: 12px 6px;
+  scrollbar-width: none;
+}
+.thermal-paper-scroll::-webkit-scrollbar {
+  display: none;
+}
+.thermal-paper {
+  position: relative;
+  width: 100%;
+  background: #faf8f2;
+  color: #18181b;
+  font-family: var(--font-mono), 'Courier New', monospace;
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 22px 18px 20px;
+  box-shadow: 0 22px 48px -12px rgba(0, 0, 0, 0.45), 0 4px 12px rgba(0, 0, 0, 0.18);
+  font-variant-numeric: tabular-nums;
+}
+.thermal-paper::before,
+.thermal-paper::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background-size: 14px 10px;
+  background-repeat: repeat-x;
+}
+.thermal-paper::before {
+  top: -10px;
+  background-image:
+    linear-gradient(135deg, transparent 50%, #faf8f2 50%),
+    linear-gradient(225deg, transparent 50%, #faf8f2 50%);
+}
+.thermal-paper::after {
+  bottom: -10px;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #faf8f2 50%),
+    linear-gradient(315deg, transparent 50%, #faf8f2 50%);
+}
+
+.rcpt-center { text-align: center; }
+.rcpt-brand {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: #18181b;
+}
+.rcpt-sub {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  color: #52525b;
+  margin-top: 2px;
+}
+.rcpt-sep-double {
+  border-top: 3px double #27272a;
+  margin: 10px 0;
+}
+.rcpt-sep-dash {
+  border-top: 1px dashed #a1a1aa;
+  margin: 10px 0;
+}
+.rcpt-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: #27272a;
+}
+.rcpt-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rcpt-meta-row span:first-child {
+  color: #52525b;
+}
+.rcpt-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rcpt-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-weight: 700;
+  color: #18181b;
+}
+.rcpt-item-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rcpt-item-amt {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rcpt-item-amt.in { color: #047857; }
+.rcpt-item-amt.out { color: #18181b; }
+.rcpt-item-sub {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: #52525b;
+  padding-left: 8px;
+}
+.rcpt-total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 11.5px;
+  margin: 3px 0;
+}
+.rcpt-grand {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 14px;
+  font-weight: 800;
+  margin: 6px 0 4px;
+  color: #09090b;
+}
+.rcpt-barcode-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 12px;
+}
+.rcpt-barcode {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  height: 36px;
+  gap: 1.5px;
+  padding: 0 8px;
+}
+.rcpt-barcode i {
+  display: block;
+  background: #18181b;
+  height: 100%;
+}
+.rcpt-barcode-num {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: #3f3f46;
+  margin-top: 4px;
+}
+.rcpt-foot {
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  color: #52525b;
+  margin-top: 12px;
+  line-height: 1.55;
+}
+
+.receipt-actions {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-top: 14px;
+}
+.receipt-actions button {
+  flex: 1;
+  padding: 10px 12px;
+  font-size: 12px;
+  border-radius: 12px;
+}
+.receipt-actions .rcpt-btn-sec {
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.receipt-actions .rcpt-btn-close {
+  flex: 0 0 auto;
+  width: 40px;
+  padding: 0;
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.24);
 }
