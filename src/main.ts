@@ -1553,8 +1553,11 @@ function home() {
       </div>
     </div>
 
-    <!-- Stacked 3D ISO Credit Card Deck (Total + Per Account) -->
-    <div class="card-deck-wrap">
+    <!-- Responsive Bento Grid (1-col Mobile, 2-col Tablet/Desktop) -->
+    <div class="home-grid">
+      <div class="home-col-main">
+        <!-- Stacked 3D ISO Credit Card Deck (Total + Per Account) -->
+        <div class="card-deck-wrap">
       <div class="card-deck-stage ${totalSlides === 1 ? 'single-card' : ''}" id="homeCardDeck" data-dots="homeCardDots">
         <div class="deck-card" data-pos="${getDeckPosAttr(0, homeActive, totalSlides)}">
           <div class="fin-card-shell">
@@ -1662,8 +1665,10 @@ function home() {
 
       ${diffBadge ? `<div class="summary-compare">${diffBadge}</div>` : ''}
     </div>
+      </div><!-- /.home-col-main -->
 
-    <div class="section-head">
+      <div class="home-col-side">
+    <div class="section-head" style="margin-top:0">
       <h2>Arus Kas 6 Bulan</h2>
       <button class="ghost-link" onclick="S.tab='trx';render()">Detail ›</button>
     </div>
@@ -1787,6 +1792,8 @@ function home() {
 
       <div id="impStatus"></div>
     </div>
+      </div><!-- /.home-col-side -->
+    </div><!-- /.home-grid -->
   </div>`;
 }
 
@@ -2151,44 +2158,50 @@ function accs() {
   </div>
 
   ${accCount ? `
-    <div class="card-deck-wrap">
-      <div class="card-deck-stage ${accCount === 1 ? 'single-card' : ''}" id="accsCardDeck" data-dots="accsCardDots">
-        ${S.acc.map((a, idx) => accountCreditCardHtml(a, idx, accFlow[a.id], getDeckPosAttr(idx, accActive, accCount))).join('')}
-      </div>
-      ${accCount > 1 ? `
-        <div class="deck-controls">
-          <button type="button" class="deck-nav-btn" onclick="tossDeckCard('accsCardDeck', -1)" aria-label="Kartu sebelumnya">${ICONS.chevronLeft}</button>
-          <div class="deck-dots" id="accsCardDots">
-            ${S.acc.map((_, idx) => `<button type="button" class="carousel-dot ${idx === accActive ? 'active' : ''}" onclick="jumpDeckTo('accsCardDeck', ${idx})" aria-label="Kartu ${idx + 1}"></button>`).join('')}
+    <div class="accs-grid">
+      <div>
+        <div class="card-deck-wrap">
+          <div class="card-deck-stage ${accCount === 1 ? 'single-card' : ''}" id="accsCardDeck" data-dots="accsCardDots">
+            ${S.acc.map((a, idx) => accountCreditCardHtml(a, idx, accFlow[a.id], getDeckPosAttr(idx, accActive, accCount))).join('')}
           </div>
-          <button type="button" class="deck-nav-btn" onclick="tossDeckCard('accsCardDeck', 1)" aria-label="Kartu berikutnya">${ICONS.chevronRight}</button>
+          ${accCount > 1 ? `
+            <div class="deck-controls">
+              <button type="button" class="deck-nav-btn" onclick="tossDeckCard('accsCardDeck', -1)" aria-label="Kartu sebelumnya">${ICONS.chevronLeft}</button>
+              <div class="deck-dots" id="accsCardDots">
+                ${S.acc.map((_, idx) => `<button type="button" class="carousel-dot ${idx === accActive ? 'active' : ''}" onclick="jumpDeckTo('accsCardDeck', ${idx})" aria-label="Kartu ${idx + 1}"></button>`).join('')}
+              </div>
+              <button type="button" class="deck-nav-btn" onclick="tossDeckCard('accsCardDeck', 1)" aria-label="Kartu berikutnya">${ICONS.chevronRight}</button>
+            </div>
+            <div class="deck-hint">Geser atau lempar kartu ke kiri/kanan</div>
+          ` : ''}
         </div>
-        <div class="deck-hint">Geser atau lempar kartu ke kiri/kanan</div>
-      ` : ''}
-    </div>
+      </div>
 
-    <h2>Daftar Rekening</h2>
-    <div class="acc-list-card">
-      ${S.acc.map((a, idx) => {
-        const st = getAccountCardStyle(a, idx);
-        return `<div class="acc-list-row">
-          <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer" onclick="jumpDeckTo('accsCardDeck', ${idx})">
-            <span class="acc-swatch-dot" style="background:${st.dot}"></span>
-            <div style="min-width:0">
-              <b style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</b>
-              <span class="mute" style="font-size:11.5px">${getAccountTypeLabel(a.name)} · ${getCardDigits(a.id, idx)}</span>
-            </div>
-          </div>
-          <div style="text-align:right;flex-shrink:0">
-            <b class="num" style="font-size:14.5px;display:block">${rp(accBal(a))}</b>
-            <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:2px">
-              <button class="ghost" style="padding:2px 6px;font-size:11px" onclick="filterByAcc('${a.id}')">Mutasi</button>
-              <button class="ghost" style="padding:2px 6px;font-size:11px" onclick="editRow('accounts','${a.id}')">Edit</button>
-              <button class="ghost danger" style="padding:2px 6px;font-size:11px" onclick="del('accounts','${a.id}')">Hapus</button>
-            </div>
-          </div>
-        </div>`;
-      }).join('')}
+      <div>
+        <h2 style="margin-top:0">Daftar Rekening</h2>
+        <div class="acc-list-card">
+          ${S.acc.map((a, idx) => {
+            const st = getAccountCardStyle(a, idx);
+            return `<div class="acc-list-row">
+              <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1;cursor:pointer" onclick="jumpDeckTo('accsCardDeck', ${idx})">
+                <span class="acc-swatch-dot" style="background:${st.dot}"></span>
+                <div style="min-width:0">
+                  <b style="font-size:14px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(a.name)}</b>
+                  <span class="mute" style="font-size:11.5px">${getAccountTypeLabel(a.name)} · ${getCardDigits(a.id, idx)}</span>
+                </div>
+              </div>
+              <div style="text-align:right;flex-shrink:0">
+                <b class="num" style="font-size:14.5px;display:block">${rp(accBal(a))}</b>
+                <div style="display:flex;gap:4px;justify-content:flex-end;margin-top:2px">
+                  <button class="ghost" style="padding:2px 6px;font-size:11px" onclick="filterByAcc('${a.id}')">Mutasi</button>
+                  <button class="ghost" style="padding:2px 6px;font-size:11px" onclick="editRow('accounts','${a.id}')">Edit</button>
+                  <button class="ghost danger" style="padding:2px 6px;font-size:11px" onclick="del('accounts','${a.id}')">Hapus</button>
+                </div>
+              </div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
     </div>
   ` : '<div class="card mute" style="text-align:center;padding:32px">Belum ada rekening. Tekan tombol di atas untuk membuat kartu rekening pertama Anda.</div>'}`;
 }
@@ -2278,7 +2291,7 @@ function inst() {
     <button class="${instFilter === 'done' ? 'on' : ''}" onclick="setInstFilter('done')">Sudah Lunas (${doneList.length})</button>
   </div>
 
-  ${listHtml}`;
+  <div class="${currentList.length ? 'cards-grid' : ''}">${listHtml}</div>`;
 }
 
 // ====== VIEW: TABUNGAN & IMPIAN ======
@@ -2337,7 +2350,7 @@ function sav() {
       <span class="cat-pct-pill" style="font-size:12px;padding:4px 10px">${S.sav.length} Pos</span>
     </div>
   </div>
-  ${list}`;
+  <div class="${S.sav.length ? 'cards-grid' : ''}">${list}</div>`;
 }
 
 // Modal Setor / Tarik Tabungan Cepat

@@ -2669,3 +2669,148 @@ nav button {
   transform: translateY(3px);
   box-shadow: 0 2px 0 #94a3b8;
 }
+
+/* ====== MULTI-DEVICE RESPONSIVE SYSTEM (ALL SCREENS) ====== */
+.home-grid,
+.accs-grid,
+.cards-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.home-col-main,
+.home-col-side {
+  min-width: 0;
+}
+.tx-group-header {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+/* Small Phones (<= 390px, iPhone SE / Fold cover) */
+@media (max-width: 390px) {
+  .wrap { padding: 0 12px; }
+  .card { padding: 14px; }
+  .deck-card .fin-card,
+  .deck-card .cc-card { padding: 13px 14px 12px; }
+  .fin-emv-chip { width: 28px; height: 20px; }
+  .fin-month-pill { font-size: 11px; padding: 3px 8px; }
+  .fin-month-nav { width: 23px; height: 23px; }
+  .deck-card .fin-balance-num,
+  .cc-balance { font-size: 20px; }
+  .deck-card .fin-flows-row { padding: 6px 10px; }
+  .deck-card .fin-flow-val { font-size: 12px; }
+  .cc-mini-flow { font-size: 10px; gap: 6px; }
+  .cc-action-pill { padding: 3px 7px; font-size: 10px; }
+  .qa-dock { gap: 6px; }
+  .qa-btn { padding: 9px 4px; font-size: 10.5px; border-radius: 14px; }
+  .qa-badge { width: 30px; height: 30px; border-radius: 9px; }
+  .export-tile { padding: 9px 10px; font-size: 11.5px; gap: 7px; }
+  .summary-metrics { padding: 10px; gap: 8px; }
+  .metric-val { font-size: 13px; }
+  nav { left: 8px; right: 8px; padding: 5px 6px; border-radius: 18px; }
+  nav button { font-size: 9.5px; padding: 6px 2px; }
+  nav button.fab { width: 44px; height: 44px; top: -10px; }
+}
+
+@media (max-width: 330px) {
+  .export-grid { grid-template-columns: 1fr; }
+  .summary-metrics { grid-template-columns: 1fr; }
+  .metric-divider { padding-left: 0; border-left: 0; padding-top: 8px; border-top: 1px solid var(--line); }
+}
+
+/* Tablets (820px+) — 2-Column Bento Dashboard & Centered Modal Dialogs */
+@media (min-width: 820px) {
+  main { max-width: 940px; }
+  .wrap { padding: 0 24px; }
+
+  .home-grid {
+    grid-template-columns: minmax(340px, 410px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+  .home-col-main {
+    position: sticky;
+    top: 16px;
+  }
+  .home-col-main .card-deck-wrap {
+    margin-top: 0;
+  }
+
+  .accs-grid {
+    grid-template-columns: minmax(340px, 410px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+  }
+
+  .cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .cards-grid > .card {
+    margin-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* Centered Modal Dialog instead of full-width mobile bottom sheet */
+  .sheet-bg {
+    align-items: center;
+    padding: 24px;
+  }
+  .sheet {
+    max-width: 480px;
+    border-radius: 24px;
+    padding: 22px 24px 24px;
+    box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.35);
+    animation: celOverlayIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .sheet-handle {
+    display: none;
+  }
+
+  nav {
+    max-width: 480px;
+    bottom: 16px;
+    padding: 7px 14px;
+  }
+}
+
+/* Desktop & Wide Screens (1120px+) */
+@media (min-width: 1120px) {
+  main { max-width: 1080px; }
+  .wrap { padding: 0 28px; }
+  .home-grid,
+  .accs-grid {
+    grid-template-columns: 420px minmax(0, 1fr);
+    gap: 30px;
+  }
+  .card {
+    padding: 20px;
+  }
+}
+
+/* Short Landscape Viewports (Mobile Landscape) */
+@media (max-height: 540px) {
+  #duitkuSuccessModal {
+    justify-content: flex-start;
+    overflow-y: auto;
+    padding-top: 16px;
+  }
+  .cel-hero {
+    height: 156px;
+    margin-bottom: 8px;
+  }
+  .cel-title {
+    font-size: 22px;
+    margin-bottom: 10px;
+  }
+  .cel-metric {
+    font-size: 24px;
+  }
+  #duitkuReceiptModal {
+    justify-content: flex-start;
+    padding: 12px;
+  }
+}
