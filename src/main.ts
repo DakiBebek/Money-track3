@@ -710,7 +710,7 @@ function avatarImgHtml(u: any, size = 32) {
 }
 
 function userAvatarBtn(size = 32) {
-  return `<div class="user-avatar-btn" onclick="toggleThemeSheet(true);setSettingsTab('akun')" title="Profil & Foto Akun">
+  return `<div class="user-avatar-btn" onclick="openProfileView()" title="Buka Profil & Maskot Duitku">
     ${avatarImgHtml(CURRENT_USER, size)}
   </div>`;
 }
@@ -867,6 +867,7 @@ function accountHtml() {
         <label for="avatarFileInput" class="outline button-like" style="font-size:12px;padding:6px 14px;cursor:pointer;display:inline-block">Unggah Foto</label>
         ${u && u.user_metadata && u.user_metadata.avatar_url ? `<button class="ghost danger" style="font-size:12px;padding:6px 10px" onclick="removeAvatar()">Hapus</button>` : ''}
       </div>
+      <button type="button" class="outline" style="width:100%;margin-top:12px;font-size:12.5px;padding:9px 14px" onclick="toggleThemeSheet(false);openProfileView()">Buka Profil & Studio Maskot →</button>
 
       <div class="mute" style="font-size:11px;margin:12px 0 6px;text-align:center">Atau pilih avatar monogram:</div>
       <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap">
@@ -1726,7 +1727,7 @@ function home() {
   return `<div class="wrap" style="padding-top: 16px">
     <!-- Top Bar -->
     <div class="top-nav">
-      <div class="top-user">
+      <div class="top-user" onclick="openProfileView()" style="cursor:pointer" title="Buka Profil & Maskot">
         ${userAvatarBtn(38)}
         <div>
           <span class="top-greeting">Selamat Datang</span>
@@ -3366,6 +3367,559 @@ function showSuccessCelebration(opts: { title: string; label: string; value: str
   }, 60);
 }
 
+// ====== ANIMATED CUSTOMIZABLE MASCOT & PROFILE VIEW ======
+interface MascotConfig {
+  body: 'cobalt' | 'emerald' | 'coral' | 'violet' | 'amber' | 'obsidian';
+  hat: 'none' | 'crown' | 'beanie' | 'cap' | 'halo' | 'sprout';
+  glasses: 'none' | 'round' | 'shades' | 'star' | 'monocle';
+  mood: 'happy' | 'wink' | 'cool' | 'sparkle';
+  item: 'coin' | 'card' | 'coffee' | 'gem' | 'none';
+  bg: 'theme' | 'sky' | 'mint' | 'sunset';
+  customized?: boolean;
+}
+
+const DEFAULT_MASCOT: MascotConfig = {
+  body: 'cobalt',
+  hat: 'sprout',
+  glasses: 'none',
+  mood: 'happy',
+  item: 'coin',
+  bg: 'theme',
+  customized: false
+};
+
+const MASCOT_KEY = 'duitku_mascot_v1';
+let profileStudioOpen = false;
+let mascotStudioTab: 'body' | 'hat' | 'glasses' | 'mood' | 'item' | 'bg' = 'body';
+let mascotQuote = '';
+
+const MASCOT_PALETTES: Record<MascotConfig['body'], { label: string; c1: string; c2: string; cheek: string }> = {
+  cobalt:   { label: 'Biru',     c1: '#3b82f6', c2: '#1d4ed8', cheek: '#93c5fd' },
+  emerald:  { label: 'Mint',     c1: '#34d399', c2: '#059669', cheek: '#a7f3d0' },
+  coral:    { label: 'Koral',    c1: '#fb7185', c2: '#e11d48', cheek: '#fecdd3' },
+  violet:   { label: 'Lavender', c1: '#a78bfa', c2: '#6d28d9', cheek: '#ddd6fe' },
+  amber:    { label: 'Emas',     c1: '#fbbf24', c2: '#d97706', cheek: '#fde68a' },
+  obsidian: { label: 'Obsidian', c1: '#475569', c2: '#0f172a', cheek: '#94a3b8' }
+};
+
+function getMascotConfig(): MascotConfig {
+  const meta = CURRENT_USER?.user_metadata?.mascot;
+  if (meta && typeof meta === 'object') return { ...DEFAULT_MASCOT, ...meta };
+  try {
+    const raw = localStorage.getItem(MASCOT_KEY);
+    if (raw) return { ...DEFAULT_MASCOT, ...JSON.parse(raw) };
+  } catch (e) {}
+  return { ...DEFAULT_MASCOT };
+}
+
+function saveMascotConfig(cfg: MascotConfig, syncCloud = false) {
+  try { localStorage.setItem(MASCOT_KEY, JSON.stringify(cfg)); } catch (e) {}
+  if (CURRENT_USER) {
+    CURRENT_USER.user_metadata = { ...(CURRENT_USER.user_metadata || {}), mascot: cfg };
+    if (syncCloud && sb?.auth) {
+      sb.auth.updateUser({ data: { mascot: cfg } }).catch(() => {});
+    }
+  }
+}
+
+function renderMascotSvg(cfg: MascotConfig, size = 148, uid = 'ms'): string {
+  const pal = MASCOT_PALETTES[cfg.body] || MASCOT_PALETTES.cobalt;
+
+  // Eyes by mood
+  let eyes = '';
+  if (cfg.mood === 'wink') {
+    eyes = `
+      <g class="ms-eyes">
+        <circle cx="72" cy="92" r="6.5" fill="#0f172a"/>
+        <circle cx="74" cy="90" r="2.2" fill="#ffffff"/>
+        <path d="M101 92 Q108 86 115 92" stroke="#0f172a" stroke-width="4" stroke-linecap="round" fill="none"/>
+      </g>`;
+  } else if (cfg.mood === 'cool') {
+    eyes = `
+      <g class="ms-eyes">
+        <rect x="64" y="88" width="15" height="6" rx="3" fill="#0f172a"/>
+        <rect x="101" y="88" width="15" height="6" rx="3" fill="#0f172a"/>
+      </g>`;
+  } else if (cfg.mood === 'sparkle') {
+    eyes = `
+      <g class="ms-eyes">
+        <circle cx="72" cy="92" r="7.5" fill="#0f172a"/>
+        <circle cx="74.5" cy="89.5" r="2.8" fill="#ffffff"/>
+        <circle cx="69.5" cy="94.5" r="1.4" fill="#ffffff"/>
+        <circle cx="108" cy="92" r="7.5" fill="#0f172a"/>
+        <circle cx="110.5" cy="89.5" r="2.8" fill="#ffffff"/>
+        <circle cx="105.5" cy="94.5" r="1.4" fill="#ffffff"/>
+      </g>`;
+  } else {
+    eyes = `
+      <g class="ms-eyes">
+        <circle cx="72" cy="92" r="6.5" fill="#0f172a"/>
+        <circle cx="74.2" cy="89.8" r="2.2" fill="#ffffff"/>
+        <circle cx="108" cy="92" r="6.5" fill="#0f172a"/>
+        <circle cx="110.2" cy="89.8" r="2.2" fill="#ffffff"/>
+      </g>`;
+  }
+
+  // Mouth by mood
+  const mouth = cfg.mood === 'sparkle'
+    ? `<path d="M81 107 Q90 118 99 107 Z" fill="#0f172a"/><path d="M84 111 Q90 115 96 111" stroke="#fb7185" stroke-width="2.5" stroke-linecap="round" fill="none"/>`
+    : cfg.mood === 'cool'
+    ? `<path d="M83 109 Q92 112 100 106" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round" fill="none"/>`
+    : `<path d="M81 107 Q90 116 99 107" stroke="#0f172a" stroke-width="3.8" stroke-linecap="round" fill="none"/>`;
+
+  // Eyewear
+  let glasses = '';
+  if (cfg.glasses === 'round') {
+    glasses = `
+      <g>
+        <circle cx="72" cy="92" r="12.5" fill="rgba(255,255,255,0.22)" stroke="#0f172a" stroke-width="3.2"/>
+        <circle cx="108" cy="92" r="12.5" fill="rgba(255,255,255,0.22)" stroke="#0f172a" stroke-width="3.2"/>
+        <path d="M84.5 92 H95.5" stroke="#0f172a" stroke-width="3.2"/>
+      </g>`;
+  } else if (cfg.glasses === 'shades') {
+    glasses = `
+      <g>
+        <rect x="57" y="81" width="29" height="21" rx="8" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+        <rect x="94" y="81" width="29" height="21" rx="8" fill="#0f172a" stroke="#334155" stroke-width="2"/>
+        <path d="M86 89 H94" stroke="#0f172a" stroke-width="3.5"/>
+        <path d="M62 86 L70 97 M99 86 L107 97" stroke="rgba(255,255,255,0.32)" stroke-width="2.5" stroke-linecap="round"/>
+      </g>`;
+  } else if (cfg.glasses === 'star') {
+    glasses = `
+      <g fill="rgba(250,204,21,0.32)" stroke="#f59e0b" stroke-width="2.6" stroke-linejoin="round">
+        <polygon points="72,78 75.5,86 84,87 77.5,93 79.2,102 72,97.5 64.8,102 66.5,93 60,87 68.5,86"/>
+        <polygon points="108,78 111.5,86 120,87 113.5,93 115.2,102 108,97.5 100.8,102 102.5,93 96,87 104.5,86"/>
+        <path d="M83 90 H97" stroke="#f59e0b" stroke-width="2.6"/>
+      </g>`;
+  } else if (cfg.glasses === 'monocle') {
+    glasses = `
+      <g>
+        <circle cx="108" cy="92" r="13.5" fill="rgba(255,255,255,0.22)" stroke="#f59e0b" stroke-width="3.2"/>
+        <path d="M121 96 Q126 114 120 128" stroke="#f59e0b" stroke-width="2.2" stroke-dasharray="3 2" fill="none"/>
+      </g>`;
+  }
+
+  // Hat / Headwear
+  let hat = '';
+  if (cfg.hat === 'crown') {
+    hat = `
+      <g class="ms-hat">
+        <path d="M63 52 L67 28 L81 40 L90 22 L99 40 L113 28 L117 52 Z" fill="#fbbf24" stroke="#d97706" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="90" cy="44" r="3.5" fill="#ef4444"/>
+        <circle cx="74" cy="45" r="2.6" fill="#38bdf8"/>
+        <circle cx="106" cy="45" r="2.6" fill="#34d399"/>
+      </g>`;
+  } else if (cfg.hat === 'beanie') {
+    hat = `
+      <g class="ms-hat">
+        <circle cx="90" cy="24" r="8" fill="#f43f5e"/>
+        <path d="M56 58 C56 32 72 25 90 25 C108 25 124 32 124 58 Z" fill="#e11d48"/>
+        <rect x="52" y="49" width="76" height="13" rx="6.5" fill="#be123c"/>
+        <path d="M66 52 V59 M78 52 V59 M90 52 V59 M102 52 V59 M114 52 V59" stroke="rgba(255,255,255,0.28)" stroke-width="2" stroke-linecap="round"/>
+      </g>`;
+  } else if (cfg.hat === 'cap') {
+    hat = `
+      <g class="ms-hat">
+        <path d="M56 56 C56 34 72 26 90 26 C108 26 122 35 122 56 Z" fill="#0f172a"/>
+        <path d="M52 54 Q92 48 136 58 Q128 65 96 61 Q66 60 52 54 Z" fill="#1e293b"/>
+        <circle cx="90" cy="26" r="4" fill="#38bdf8"/>
+      </g>`;
+  } else if (cfg.hat === 'halo') {
+    hat = `
+      <g class="ms-hat ms-halo">
+        <ellipse cx="90" cy="28" rx="28" ry="8" fill="none" stroke="#fbbf24" stroke-width="5.5"/>
+        <ellipse cx="90" cy="28" rx="28" ry="8" fill="none" stroke="#fef08a" stroke-width="2"/>
+      </g>`;
+  } else if (cfg.hat === 'sprout') {
+    hat = `
+      <g class="ms-hat">
+        <path d="M90 52 Q90 36 90 30" stroke="#059669" stroke-width="4" stroke-linecap="round"/>
+        <path d="M90 36 C74 34 70 20 82 18 C90 17 91 27 90 36 Z" fill="#34d399"/>
+        <path d="M90 33 C106 31 112 18 100 15 C92 14 90 24 90 33 Z" fill="#10b981"/>
+      </g>`;
+  }
+
+  // Held Item (on waving right hand)
+  let item = '';
+  if (cfg.item === 'coin') {
+    item = `
+      <g transform="translate(136, 98)">
+        <circle cx="14" cy="14" r="14" fill="#fbbf24" stroke="#d97706" stroke-width="2.5"/>
+        <circle cx="14" cy="14" r="10" fill="none" stroke="#fef08a" stroke-width="1.5"/>
+        <text x="14" y="18.5" text-anchor="middle" font-size="11" font-weight="800" fill="#92400e" font-family="Plus Jakarta Sans, sans-serif">Rp</text>
+      </g>`;
+  } else if (cfg.item === 'card') {
+    item = `
+      <g transform="translate(130, 102) rotate(-12)">
+        <rect x="0" y="0" width="32" height="21" rx="5" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.8"/>
+        <rect x="5" y="6" width="8" height="6" rx="1.5" fill="#fbbf24"/>
+        <circle cx="24" cy="15" r="3" fill="#34d399"/>
+      </g>`;
+  } else if (cfg.item === 'coffee') {
+    item = `
+      <g transform="translate(136, 98)">
+        <path d="M4 8 H22 L19 27 H7 Z" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-linejoin="round"/>
+        <rect x="2" y="4" width="22" height="5" rx="2.5" fill="#334155"/>
+        <rect x="5.5" y="13" width="15" height="8" rx="1.5" fill="#d97706"/>
+      </g>`;
+  } else if (cfg.item === 'gem') {
+    item = `
+      <g transform="translate(136, 98)">
+        <polygon points="14,2 26,11 14,27 2,11" fill="#38bdf8" stroke="#0284c7" stroke-width="2" stroke-linejoin="round"/>
+        <polygon points="14,2 20,11 14,27 8,11" fill="#bae6fd" opacity="0.55"/>
+      </g>`;
+  }
+
+  return `<svg class="ms-svg" width="${size}" height="${size}" viewBox="0 0 180 180" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="msBody_${uid}" x1="20%" y1="10%" x2="85%" y2="95%">
+        <stop offset="0%" stop-color="${pal.c1}"/>
+        <stop offset="100%" stop-color="${pal.c2}"/>
+      </linearGradient>
+      <linearGradient id="msGloss_${uid}" x1="15%" y1="5%" x2="70%" y2="65%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.48"/>
+        <stop offset="50%" stop-color="#ffffff" stop-opacity="0.08"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Soft shadow -->
+    <ellipse class="ms-shadow" cx="90" cy="164" rx="44" ry="8" fill="rgba(15,23,42,0.16)"/>
+
+    <g class="ms-body-group">
+      <!-- Left Arm -->
+      <path d="M44 106 C30 112 28 124 38 128 C46 131 52 122 52 115" fill="url(#msBody_${uid})"/>
+
+      <!-- Right Waving Arm + Item -->
+      <g class="ms-arm-right">
+        <path d="M134 106 C148 100 152 114 142 122 C135 127 128 120 128 114" fill="url(#msBody_${uid})"/>
+        ${item}
+      </g>
+
+      <!-- Main Rounded Squircle-Blob Body -->
+      <path d="M90 48 C126 48 142 70 142 106 C142 140 124 156 90 156 C56 156 38 140 38 106 C38 70 54 48 90 48 Z" fill="url(#msBody_${uid})"/>
+      <path d="M90 48 C126 48 142 70 142 106 C142 140 124 156 90 156 C56 156 38 140 38 106 C38 70 54 48 90 48 Z" fill="url(#msGloss_${uid})" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+
+      <!-- Soft Belly Pill -->
+      <ellipse cx="90" cy="133" rx="28" ry="15" fill="rgba(255,255,255,0.16)"/>
+
+      <!-- Cheeks -->
+      <ellipse cx="59" cy="104" rx="7.5" ry="4.5" fill="${pal.cheek}" opacity="0.65"/>
+      <ellipse cx="121" cy="104" rx="7.5" ry="4.5" fill="${pal.cheek}" opacity="0.65"/>
+
+      <!-- Face -->
+      ${eyes}
+      ${mouth}
+      ${glasses}
+      ${hat}
+    </g>
+  </svg>`;
+}
+
+function computeProfileStats() {
+  const m = ym(new Date());
+  const { inc, exp } = aggregateMonthStats(m);
+  const monthTxCount = S.tx.filter(t => (t.date || '').slice(0, 7) === m).length;
+  const activeDays = new Set(S.tx.map(t => t.date).filter(Boolean)).size;
+  const savGoalTotal = S.sav.reduce((s, x) => s + (+x.target || 0), 0);
+  const savCur = savTotal();
+  const savPct = savGoalTotal > 0 ? Math.min(100, Math.round((savCur / savGoalTotal) * 100)) : (S.sav.length ? 100 : 0);
+
+  const cfg = getMascotConfig();
+  const xp = S.tx.length * 15 + S.acc.length * 30 + S.sav.length * 40 + S.bud.length * 25 + S.inst.length * 20 + (cfg.customized ? 50 : 0);
+  const level = Math.floor(xp / 120) + 1;
+  const levelPct = Math.round(((xp % 120) / 120) * 100);
+
+  const rank = level >= 9 ? 'Master Finansial'
+    : level >= 6 ? 'Perencana Andal'
+    : level >= 4 ? 'Penabung Cerdas'
+    : level >= 2 ? 'Pencatat Aktif'
+    : 'Pemula Cermat';
+
+  let health = 45;
+  if (S.acc.length > 0) health += 15;
+  if (S.tx.length > 0) health += 10;
+  if (inc > 0 && inc >= exp) health += 20;
+  else if (inc > 0) health += 8;
+  if (S.sav.length > 0) health += 10;
+  health = Math.min(100, health);
+
+  const reflection = inc > 0 && inc >= exp
+    ? `Arus kas bulan ini positif! Kamu sudah mencatat ${monthTxCount} transaksi dan menjaga saldo tetap sehat.`
+    : monthTxCount > 0
+    ? `Kamu sudah mencatat ${monthTxCount} transaksi bulan ini. Terus pantau pengeluaran agar target tabungan cepat tercapai.`
+    : `Mulai catat transaksi harianmu untuk naik level dan membuka semua pencapaian finansial.`;
+
+  const achievements = [
+    { id: 'tx1', title: 'Langkah Pertama', desc: 'Catat transaksi pertama', unlocked: S.tx.length >= 1, icon: ICONS.check },
+    { id: 'acc2', title: 'Kolektor Kartu', desc: 'Kelola 2+ rekening', unlocked: S.acc.length >= 2, icon: ICONS.accs },
+    { id: 'sav1', title: 'Penabung Cerdas', desc: 'Buat target tabungan', unlocked: S.sav.length >= 1, icon: ICONS.sav },
+    { id: 'pos', title: 'Arus Kas Sehat', desc: 'Pemasukan ≥ pengeluaran', unlocked: inc > 0 && inc >= exp, icon: ICONS.home },
+    { id: 'bud1', title: 'Disiplin Budget', desc: 'Atur batas anggaran', unlocked: S.bud.length >= 1, icon: ICONS.inst },
+    { id: 'style', title: 'Gaya Unik', desc: 'Kustomisasi maskot', unlocked: !!cfg.customized, icon: ICONS.settings }
+  ];
+
+  return { monthTxCount, activeDays, savPct, level, levelPct, rank, health, reflection, achievements };
+}
+
+function mascotStudioHtml(cfg: MascotConfig): string {
+  const tabs: Array<[typeof mascotStudioTab, string]> = [
+    ['body', 'Warna'],
+    ['hat', 'Topi'],
+    ['glasses', 'Kacamata'],
+    ['mood', 'Ekspresi'],
+    ['item', 'Item'],
+    ['bg', 'Latar']
+  ];
+
+  let optionsHtml = '';
+  if (mascotStudioTab === 'body') {
+    optionsHtml = Object.entries(MASCOT_PALETTES).map(([k, p]) => `
+      <button type="button" class="ms-opt ${cfg.body === k ? 'on' : ''}" onclick="setMascotOpt('body','${k}')">
+        <span class="ms-swatch" style="background:linear-gradient(135deg,${p.c1},${p.c2})"></span>
+        <span>${p.label}</span>
+      </button>`).join('');
+  } else if (mascotStudioTab === 'hat') {
+    const list: Array<[MascotConfig['hat'], string]> = [['none', 'Polos'], ['crown', 'Mahkota'], ['beanie', 'Kupluk'], ['cap', 'Topi'], ['halo', 'Halo'], ['sprout', 'Tunas']];
+    optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.hat === k ? 'on' : ''}" onclick="setMascotOpt('hat','${k}')">${l}</button>`).join('');
+  } else if (mascotStudioTab === 'glasses') {
+    const list: Array<[MascotConfig['glasses'], string]> = [['none', 'Polos'], ['round', 'Bulat'], ['shades', 'Hitam'], ['star', 'Bintang'], ['monocle', 'Monokel']];
+    optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.glasses === k ? 'on' : ''}" onclick="setMascotOpt('glasses','${k}')">${l}</button>`).join('');
+  } else if (mascotStudioTab === 'mood') {
+    const list: Array<[MascotConfig['mood'], string]> = [['happy', 'Ceria'], ['wink', 'Kedip'], ['cool', 'Santai'], ['sparkle', 'Berbinar']];
+    optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.mood === k ? 'on' : ''}" onclick="setMascotOpt('mood','${k}')">${l}</button>`).join('');
+  } else if (mascotStudioTab === 'item') {
+    const list: Array<[MascotConfig['item'], string]> = [['coin', 'Koin Rp'], ['card', 'Kartu'], ['coffee', 'Kopi'], ['gem', 'Permata'], ['none', 'Polos']];
+    optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.item === k ? 'on' : ''}" onclick="setMascotOpt('item','${k}')">${l}</button>`).join('');
+  } else {
+    const list: Array<[MascotConfig['bg'], string]> = [['theme', 'Ikut Tema'], ['sky', 'Langit'], ['mint', 'Aurora'], ['sunset', 'Senja']];
+    optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.bg === k ? 'on' : ''}" onclick="setMascotOpt('bg','${k}')">${l}</button>`).join('');
+  }
+
+  return `
+    <div class="pf-customizer">
+      <div class="pf-cust-head">
+        <b>Studio Kustom Maskot</b>
+        <button type="button" class="pf-rand-btn" onclick="randomizeMascot()">Acak Gaya</button>
+      </div>
+      <div class="pf-cust-tabs">
+        ${tabs.map(([id, label]) => `<button type="button" class="${mascotStudioTab === id ? 'on' : ''}" onclick="setMascotTab('${id}')">${label}</button>`).join('')}
+      </div>
+      <div class="pf-cust-grid">${optionsHtml}</div>
+      <button type="button" class="pf-studio-cta" style="margin-top:14px" onclick="saveAndCloseMascotStudio()">Simpan Gaya Maskot</button>
+    </div>
+  `;
+}
+
+function renderProfileModalContent() {
+  const modal = document.getElementById('duitkuProfileModal');
+  if (!modal) return;
+  const cfg = getMascotConfig();
+  const st = computeProfileStats();
+  const username = (CURRENT_USER && CURRENT_USER.user_metadata && CURRENT_USER.user_metadata.username) || 'Kawan';
+  const ringOffset = Math.round(138.2 - (138.2 * st.health) / 100);
+
+  modal.innerHTML = `
+    <div class="pf-shell pf-bg-${cfg.bg}">
+      <div class="pf-hero">
+        <div class="pf-topbar">
+          <button type="button" class="pf-icon-btn" onclick="closeProfileView();toggleThemeSheet(true)" aria-label="Pengaturan" title="Pengaturan">
+            ${ICONS.settings}
+          </button>
+          <div class="pf-identity">
+            <b class="pf-name">${esc(username)}</b>
+            <span class="pf-rank">${esc(st.rank)}</span>
+          </div>
+          <button type="button" class="pf-icon-btn" onclick="closeProfileView()" aria-label="Tutup Profil" title="Tutup">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="pf-mascot-stage">
+          ${mascotQuote ? `<div class="pf-speech">${esc(mascotQuote)}</div>` : ''}
+          <button type="button" class="pf-mascot-btn" onclick="pokeMascot()" aria-label="Ketuk maskot Duitku">
+            ${renderMascotSvg(cfg, 152, 'pf')}
+          </button>
+          <button type="button" class="pf-edit-pill" onclick="toggleMascotStudio()">
+            ${profileStudioOpen ? 'Tutup Studio' : 'Kustom Maskot'}
+          </button>
+        </div>
+      </div>
+
+      <div class="pf-body">
+        ${profileStudioOpen ? mascotStudioHtml(cfg) : `
+          <!-- Overlapping Bridge Level Card -->
+          <div class="pf-card pf-bridge-card">
+            <p class="pf-reflection">${esc(st.reflection)}</p>
+            <div class="pf-level-row">
+              <div class="pf-level-badge">
+                <span class="pf-level-orb" aria-hidden="true"></span>
+                <b>Lv. ${st.level}</b>
+              </div>
+              <div class="pf-level-track">
+                <div class="pf-level-fill" style="width:${st.levelPct}%"></div>
+              </div>
+              <span class="pf-level-pct">${st.levelPct}%</span>
+            </div>
+          </div>
+
+          <!-- Financial Health + Mascot Studio CTA Card -->
+          <div class="pf-card pf-studio-card">
+            <div class="pf-studio-top">
+              <div class="pf-ring-box" aria-label="Skor Kesehatan Keuangan ${st.health}%">
+                <svg viewBox="0 0 52 52" width="58" height="58">
+                  <circle cx="26" cy="26" r="22" fill="none" stroke="var(--card-subtle)" stroke-width="5"/>
+                  <circle cx="26" cy="26" r="22" fill="none" stroke="var(--main)" stroke-width="5" stroke-linecap="round"
+                    stroke-dasharray="138.2" stroke-dashoffset="${ringOffset}" transform="rotate(-90 26 26)"/>
+                </svg>
+                <span class="pf-ring-val">${st.health}%</span>
+              </div>
+              <div class="pf-studio-copy">
+                <b>Skor Finansial & Maskot</b>
+                <p>Hias maskot Duitku dengan topi, kacamata, ekspresi, dan aksesori favoritmu.</p>
+              </div>
+            </div>
+            <button type="button" class="pf-studio-cta" onclick="toggleMascotStudio()">Kustomisasi Maskot</button>
+          </div>
+
+          <!-- Bento Stats Grid -->
+          <div class="pf-metric-card pf-metric-full">
+            <div class="pf-m-icon m-main">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M9 15l2 2 4-4"/></svg>
+            </div>
+            <div class="pf-m-val">${st.monthTxCount}</div>
+            <div class="pf-m-lbl">Transaksi tercatat bulan ini</div>
+          </div>
+
+          <div class="pf-metric-grid">
+            <div class="pf-metric-card">
+              <div class="pf-m-icon m-out">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2c1 4-2 6-2 10a5 5 0 0 0 10 0c0-4-3-7-5-10-1 2-2 3-3 0z"/><path d="M8.5 14.5A3.5 3.5 0 0 0 12 18"/></svg>
+              </div>
+              <div class="pf-m-val">${st.activeDays}</div>
+              <div class="pf-m-lbl">Hari aktif mencatat</div>
+            </div>
+            <div class="pf-metric-card">
+              <div class="pf-m-icon m-in">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+              </div>
+              <div class="pf-m-val">${st.savPct}%</div>
+              <div class="pf-m-lbl">Progres tabungan</div>
+            </div>
+          </div>
+
+          <!-- Pencapaian (Achievements) -->
+          <div class="pf-ach-head">
+            <h3>Pencapaian</h3>
+            <span class="mute">${st.achievements.filter(a => a.unlocked).length}/${st.achievements.length} terbuka</span>
+          </div>
+          <div class="pf-ach-grid">
+            ${st.achievements.map(a => `
+              <div class="pf-ach-item ${a.unlocked ? 'is-unlocked' : ''}">
+                <div class="pf-ach-ico">${a.icon}</div>
+                <b class="pf-ach-title">${esc(a.title)}</b>
+                <span class="pf-ach-desc">${esc(a.desc)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `}
+      </div>
+    </div>
+  `;
+}
+
+function openProfileView() {
+  const existing = document.getElementById('duitkuProfileModal');
+  if (existing) existing.remove();
+  profileStudioOpen = false;
+  mascotQuote = '';
+  const modal = document.createElement('div');
+  modal.id = 'duitkuProfileModal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'Profil & Maskot Duitku');
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeProfileView();
+  });
+  document.body.appendChild(modal);
+  renderProfileModalContent();
+}
+
+function closeProfileView() {
+  const m = document.getElementById('duitkuProfileModal');
+  if (!m || m.classList.contains('pf-exit')) return;
+  m.classList.add('pf-exit');
+  setTimeout(() => m.remove(), 200);
+}
+
+function toggleMascotStudio() {
+  profileStudioOpen = !profileStudioOpen;
+  renderProfileModalContent();
+}
+
+function setMascotTab(tab: typeof mascotStudioTab) {
+  mascotStudioTab = tab;
+  renderProfileModalContent();
+}
+
+function setMascotOpt(key: keyof MascotConfig, val: string) {
+  const cfg = getMascotConfig();
+  (cfg as any)[key] = val;
+  cfg.customized = true;
+  saveMascotConfig(cfg, false);
+  renderProfileModalContent();
+  const btn = document.querySelector('#duitkuProfileModal .pf-mascot-btn');
+  if (btn) {
+    btn.classList.remove('is-hop');
+    void (btn as HTMLElement).offsetWidth;
+    btn.classList.add('is-hop');
+  }
+}
+
+function randomizeMascot() {
+  const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
+  const cfg: MascotConfig = {
+    body: pick(['cobalt', 'emerald', 'coral', 'violet', 'amber', 'obsidian']),
+    hat: pick(['none', 'crown', 'beanie', 'cap', 'halo', 'sprout']),
+    glasses: pick(['none', 'round', 'shades', 'star', 'monocle']),
+    mood: pick(['happy', 'wink', 'cool', 'sparkle']),
+    item: pick(['coin', 'card', 'coffee', 'gem', 'none']),
+    bg: pick(['theme', 'sky', 'mint', 'sunset']),
+    customized: true
+  };
+  saveMascotConfig(cfg, false);
+  mascotQuote = 'Gaya baru nih!';
+  renderProfileModalContent();
+}
+
+function saveAndCloseMascotStudio() {
+  const cfg = getMascotConfig();
+  cfg.customized = true;
+  saveMascotConfig(cfg, true);
+  profileStudioOpen = false;
+  mascotQuote = 'Keren banget!';
+  renderProfileModalContent();
+  toast('Gaya maskot berhasil disimpan', 'success');
+}
+
+function pokeMascot() {
+  const quotes = [
+    'Hemat hari ini mantap!',
+    'Target tabungan makin dekat!',
+    'Siap catat transaksi!',
+    'Arus kasmu keren!',
+    'Jangan lupa sisihkan tabungan!'
+  ];
+  mascotQuote = quotes[Math.floor(Math.random() * quotes.length)];
+  renderProfileModalContent();
+  const btn = document.querySelector('#duitkuProfileModal .pf-mascot-btn');
+  if (btn) {
+    btn.classList.remove('is-hop');
+    void (btn as HTMLElement).offsetWidth;
+    btn.classList.add('is-hop');
+  }
+}
+
 async function addSav(p?: string) {
   p = p || 's_';
   if (!v(p + 'name')) return alert('Isi nama tabungan.');
@@ -3578,6 +4132,7 @@ function bindWindowGlobals() {
     promptGeminiKey, saveGeminiKey, scanReceipt, printMonthlyReport, closePrintModal,
     openDailyReceipt, closeReceiptModal, copyDailyReceiptText,
     showSuccessCelebration, closeSuccessCelebration,
+    openProfileView, closeProfileView, toggleMascotStudio, setMascotTab, setMascotOpt, randomizeMascot, saveAndCloseMascotStudio, pokeMascot,
     openReportInNewTab: () => (window as any).openReportInNewTab && (window as any).openReportInNewTab(),
     exportXlsx, importCsv, downloadSampleCsv, exportBackupJson, restoreBackupJson,
     setTxPreset, setTxTypeFilter, clearSearchInput,
@@ -3608,6 +4163,8 @@ if (typeof document !== 'undefined') {
     if (e.key === 'Escape') {
       const celM = document.getElementById('duitkuSuccessModal');
       if (celM) { closeSuccessCelebration(); return; }
+      const pfM = document.getElementById('duitkuProfileModal');
+      if (pfM) { closeProfileView(); return; }
       const rcptM = document.getElementById('duitkuReceiptModal');
       if (rcptM) { closeReceiptModal(); return; }
       const savM = document.getElementById('savModal');
@@ -3686,6 +4243,14 @@ declare global {
     copyDailyReceiptText: (dateStr: string) => void;
     showSuccessCelebration: (opts: { title: string; label: string; value: string; sub?: string; tone?: 'main' | 'in' | 'out' }) => void;
     closeSuccessCelebration: () => void;
+    openProfileView: () => void;
+    closeProfileView: () => void;
+    toggleMascotStudio: () => void;
+    setMascotTab: (tab: any) => void;
+    setMascotOpt: (key: any, val: string) => void;
+    randomizeMascot: () => void;
+    saveAndCloseMascotStudio: () => void;
+    pokeMascot: () => void;
     openReportInNewTab: () => void;
     exportXlsx: () => void;
     importCsv: (file: File) => void;

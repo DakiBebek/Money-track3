@@ -3252,3 +3252,524 @@ nav button {
     margin-bottom: 16px;
   }
 }
+
+/* ====== PROFILE & ANIMATED CUSTOMIZABLE MASCOT VIEW ====== */
+#duitkuProfileModal {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  overflow-y: auto;
+  overflow-x: clip;
+  animation: pfFadeIn 0.24s ease-out forwards;
+}
+#duitkuProfileModal.pf-exit {
+  animation: pfFadeOut 0.2s ease-in forwards;
+}
+@keyframes pfFadeIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes pfFadeOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(14px); } }
+
+.pf-shell {
+  min-height: 100%;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  background: var(--bg);
+  padding-bottom: max(36px, env(safe-area-inset-bottom, 28px));
+}
+
+/* Hero Banner (adapts to chosen backdrop + Duitku active theme) */
+.pf-hero {
+  position: relative;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 18px 26px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--main) 20%, var(--bg)) 0%, var(--bg) 100%);
+  overflow: hidden;
+}
+.pf-bg-sky .pf-hero {
+  background: linear-gradient(180deg, color-mix(in srgb, #38bdf8 26%, var(--bg)) 0%, var(--bg) 100%);
+}
+.pf-bg-mint .pf-hero {
+  background: linear-gradient(180deg, color-mix(in srgb, #10b981 24%, var(--bg)) 0%, var(--bg) 100%);
+}
+.pf-bg-sunset .pf-hero {
+  background: linear-gradient(180deg, color-mix(in srgb, #fb7185 24%, var(--bg)) 0%, var(--bg) 100%);
+}
+
+.pf-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.pf-icon-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  color: var(--ink-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+.pf-icon-btn:hover {
+  color: var(--ink);
+  background: var(--card);
+}
+.pf-icon-btn svg {
+  width: 19px;
+  height: 19px;
+}
+.pf-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.pf-name {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.pf-rank {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+  margin-top: 2px;
+}
+
+/* Mascot Stage & Overlap */
+.pf-mascot-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: 8px;
+  min-height: 176px;
+}
+.pf-speech {
+  position: absolute;
+  top: 0;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+  border-radius: 999px;
+  padding: 5px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  z-index: 4;
+  animation: pfPopIn 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes pfPopIn {
+  from { opacity: 0; transform: translateY(6px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pf-mascot-btn {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: -14px;
+  position: relative;
+  z-index: 2;
+}
+.pf-mascot-btn:hover { transform: none; opacity: 1; }
+.pf-mascot-btn.is-hop {
+  animation: msHop 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pf-edit-pill {
+  position: absolute;
+  right: 4px;
+  bottom: 18px;
+  z-index: 5;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--card) 92%, transparent);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+}
+.pf-edit-pill:hover {
+  border-color: var(--main);
+  color: var(--main);
+}
+
+/* Mascot SVG Animations */
+.ms-body-group {
+  transform-origin: 90px 148px;
+  animation: msBreathe 3.2s ease-in-out infinite;
+}
+.ms-shadow {
+  transform-origin: 90px 164px;
+  animation: msShadow 3.2s ease-in-out infinite;
+}
+.ms-eyes {
+  transform-origin: 90px 92px;
+  animation: msBlink 4.2s ease-in-out infinite;
+}
+.ms-arm-right {
+  transform-origin: 132px 112px;
+  animation: msWave 2.8s ease-in-out infinite;
+}
+.ms-halo {
+  animation: msHaloFloat 2.6s ease-in-out infinite;
+}
+@keyframes msBreathe {
+  0%, 100% { transform: translateY(0) scaleY(1) scaleX(1); }
+  50% { transform: translateY(-5px) scaleY(1.025) scaleX(0.985); }
+}
+@keyframes msShadow {
+  0%, 100% { transform: scaleX(1); opacity: 0.9; }
+  50% { transform: scaleX(0.88); opacity: 0.65; }
+}
+@keyframes msBlink {
+  0%, 44%, 50%, 100% { transform: scaleY(1); }
+  47% { transform: scaleY(0.12); }
+}
+@keyframes msWave {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-9deg); }
+}
+@keyframes msHaloFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
+}
+@keyframes msHop {
+  0% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-18px) scale(1.06, 0.96); }
+  70% { transform: translateY(2px) scale(0.97, 1.03); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+/* Body & Cards */
+.pf-body {
+  padding: 0 18px;
+  position: relative;
+  z-index: 3;
+}
+.pf-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: var(--shadow-md);
+  margin-bottom: 12px;
+}
+.pf-bridge-card {
+  margin-top: -12px;
+}
+.pf-reflection {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink-secondary);
+}
+.pf-level-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pf-level-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.pf-level-orb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #67e8f9, var(--main));
+  box-shadow: 0 0 0 3px var(--main-light);
+}
+.pf-level-track {
+  flex: 1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--card-subtle);
+  overflow: hidden;
+}
+.pf-level-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--main), var(--main2));
+  transition: width 0.4s ease;
+}
+.pf-level-pct {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--main);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Financial Health + Studio CTA Card */
+.pf-studio-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+.pf-ring-box {
+  position: relative;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pf-ring-val {
+  position: absolute;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--main);
+  font-variant-numeric: tabular-nums;
+}
+.pf-studio-copy b {
+  display: block;
+  font-size: 15.5px;
+  color: var(--ink);
+  margin-bottom: 3px;
+}
+.pf-studio-copy p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--mute);
+}
+.pf-studio-cta {
+  width: 100%;
+  padding: 13px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--main), var(--main2));
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  border: 0;
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+}
+
+/* Bento Metrics */
+.pf-metric-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.pf-metric-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+}
+.pf-metric-full {
+  margin-bottom: 12px;
+}
+.pf-m-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.pf-m-icon.m-main { background: var(--main-light); color: var(--main); }
+.pf-m-icon.m-out  { background: var(--out-bg); color: var(--out); }
+.pf-m-icon.m-in   { background: var(--in-bg); color: var(--in); }
+.pf-m-val {
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.pf-m-lbl {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+  margin-top: 4px;
+}
+
+/* Achievements */
+.pf-ach-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.pf-ach-head h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.pf-ach-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.pf-ach-item {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 14px;
+  opacity: 0.52;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pf-ach-item.is-unlocked {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--main) 34%, var(--line));
+}
+.pf-ach-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--card-subtle);
+  color: var(--mute);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+.pf-ach-item.is-unlocked .pf-ach-ico {
+  background: var(--main-light);
+  color: var(--main);
+}
+.pf-ach-ico svg { width: 16px; height: 16px; }
+.pf-ach-title { font-size: 13px; color: var(--ink); }
+.pf-ach-desc { font-size: 11.5px; color: var(--mute); line-height: 1.35; }
+
+/* Interactive Mascot Customizer Panel */
+.pf-customizer {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 18px;
+  box-shadow: var(--shadow-md);
+  margin-top: -12px;
+}
+.pf-cust-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.pf-cust-head b {
+  font-size: 15px;
+  color: var(--ink);
+}
+.pf-rand-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--main-light);
+  color: var(--main);
+  border: 0;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+}
+.pf-cust-tabs {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 12px;
+  scrollbar-width: none;
+}
+.pf-cust-tabs::-webkit-scrollbar { display: none; }
+.pf-cust-tabs button {
+  flex: 0 0 auto;
+  padding: 7px 13px;
+  border-radius: 999px;
+  background: var(--card-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+}
+.pf-cust-tabs button.on {
+  background: var(--main);
+  color: #ffffff;
+  border-color: var(--main);
+}
+.pf-cust-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ms-opt {
+  padding: 11px 8px;
+  border-radius: 13px;
+  background: var(--card-subtle);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-shadow: none;
+  cursor: pointer;
+}
+.ms-opt.on {
+  background: var(--main-light);
+  border-color: var(--main);
+  color: var(--main);
+}
+.ms-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+@media (min-width: 820px) {
+  #duitkuProfileModal {
+    background: rgba(9, 13, 22, 0.56);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    padding: 28px 20px;
+  }
+  .pf-shell {
+    min-height: auto;
+    border-radius: 28px;
+    border: 1px solid var(--line);
+    box-shadow: 0 28px 70px -14px rgba(9, 13, 22, 0.5);
+    overflow: hidden;
+  }
+  .pf-ach-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
