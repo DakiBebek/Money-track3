@@ -664,16 +664,21 @@ function addSheetHtml() {
   </div>`;
 }
 
-function toggleThemeSheet(v: boolean) { 
-  showThemeSheet = v; 
-  if (!CURRENT_USER) authView(); else render(); 
+function toggleThemeSheet(v: boolean) {
+  if (v && CURRENT_USER) {
+    openSettingsView('root');
+    return;
+  }
+  showThemeSheet = v;
+  if (!CURRENT_USER) authView(); else render();
 }
 function changeMonth(n: number) { S.month = shiftMonth(S.month, n); render(); }
 function pickMonth(el: HTMLInputElement) { S.month = el.value; render(); }
-function pickTheme(name: string) { 
-  applyTheme(name); 
-  if (!CURRENT_USER) authView(); else render(); 
-  toast('Tema berhasil diubah', 'success'); 
+function pickTheme(name: string) {
+  applyTheme(name);
+  if (!CURRENT_USER) authView(); else render();
+  renderSettingsModalContent();
+  toast('Tema berhasil diubah', 'success');
 }
 
 let settingsTab = 'tema';
@@ -3723,7 +3728,7 @@ function renderProfileModalContent() {
     <div class="pf-shell pf-bg-${cfg.bg}">
       <div class="pf-hero">
         <div class="pf-topbar">
-          <button type="button" class="pf-icon-btn" onclick="closeProfileView();toggleThemeSheet(true)" aria-label="Pengaturan" title="Pengaturan">
+          <button type="button" class="pf-icon-btn" onclick="openSettingsView('root')" aria-label="Pengaturan" title="Pengaturan">
             ${ICONS.settings}
           </button>
           <div class="pf-identity">
@@ -3918,6 +3923,236 @@ function pokeMascot() {
     void (btn as HTMLElement).offsetWidth;
     btn.classList.add('is-hop');
   }
+}
+
+// ====== MODERN SETTINGS & PREFERENCES SHEET ======
+type SettingsSubPage = 'root' | 'profile' | 'security' | 'theme' | 'currency' | 'ai' | 'data';
+let settingsSubPage: SettingsSubPage = 'root';
+
+const ST_CHEVRON = '<svg class="st-chev" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
+
+function renderSettingsModalContent() {
+  const modal = document.getElementById('duitkuSettingsModal');
+  if (!modal) return;
+  const u = CURRENT_USER;
+  const uname = (u && u.user_metadata && u.user_metadata.username) || '';
+  const email = (u && u.email) || '-';
+  const cfg = getMascotConfig();
+  const hasKey = !!localStorage.getItem('gemini_key');
+  const curCode = localStorage.getItem('cur') || 'IDR';
+
+  const titles: Record<SettingsSubPage, string> = {
+    root: 'Pengaturan',
+    profile: 'Profil & Nama',
+    security: 'Kata Sandi & Privasi',
+    theme: 'Tampilan & Tema',
+    currency: 'Mata Uang',
+    ai: 'AI Scanner Struk',
+    data: 'Cadangan & Data'
+  };
+
+  let bodyHtml = '';
+  if (settingsSubPage === 'root') {
+    bodyHtml = `
+      <button type="button" class="st-banner" onclick="closeSettingsView();openProfileView();toggleMascotStudio()">
+        <div class="st-banner-copy">
+          <b>Studio Maskot & Profil</b>
+          <span>Sesuaikan gaya maskot & lihat pencapaian finansialmu</span>
+        </div>
+        <div class="st-banner-art" aria-hidden="true">${renderMascotSvg(cfg, 76, 'stban')}</div>
+      </button>
+
+      <div class="st-list">
+        <button type="button" class="st-row" onclick="setSettingsPage('profile')">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></span>
+          <span class="st-lbl">Profil & Nama</span>
+          ${ST_CHEVRON}
+        </button>
+
+        <button type="button" class="st-row" onclick="setSettingsPage('security')">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+          <span class="st-lbl">Kata Sandi & Privasi</span>
+          ${ST_CHEVRON}
+        </button>
+
+        <button type="button" class="st-row" onclick="setSettingsPage('theme')">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18V3z" fill="currentColor" opacity="0.18"/></svg></span>
+          <span class="st-lbl">Tampilan & Tema</span>
+          ${ST_CHEVRON}
+        </button>
+
+        <button type="button" class="st-row" onclick="setSettingsPage('currency')">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M2.5 12h19M12 3a13 13 0 0 1 0 18M12 3a13 13 0 0 0 0 18"/></svg></span>
+          <span class="st-lbl">Mata Uang</span>
+          ${ST_CHEVRON}
+        </button>
+
+        <button type="button" class="st-row" onclick="setSettingsPage('ai')">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></svg></span>
+          <span class="st-lbl">AI Scanner Struk</span>
+          ${ST_CHEVRON}
+        </button>
+
+        <button type="button" class="st-row" onclick="setSettingsPage('data')">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/></svg></span>
+          <span class="st-lbl">Cadangan & Ekspor Data</span>
+          ${ST_CHEVRON}
+        </button>
+
+        <button type="button" class="st-row" onclick="closeSettingsView();closeProfileView();logout()">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>
+          <span class="st-lbl">Keluar</span>
+          ${ST_CHEVRON}
+        </button>
+      </div>
+    `;
+  } else if (settingsSubPage === 'profile') {
+    bodyHtml = `
+      <div class="st-sub-body">
+        <div class="st-avatar-box">
+          <label for="avatarFileInput" class="st-avatar-wrap" title="Ketuk untuk ganti foto profil">
+            ${avatarImgHtml(u, 84)}
+            <span class="st-cam-badge">${ICONS.camera}</span>
+          </label>
+          <input id="avatarFileInput" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;opacity:0" onchange="if(this.files && this.files[0]) { uploadProfilePhoto(this.files[0]).then(() => renderSettingsModalContent()); this.value = ''; }">
+          <div id="pf_avatar_status" class="mute" style="margin-top:4px"></div>
+          <div class="st-avatar-actions">
+            <label for="avatarFileInput" class="outline button-like" style="font-size:12.5px;padding:7px 14px;cursor:pointer">Unggah Foto</label>
+            ${u && u.user_metadata && u.user_metadata.avatar_url ? `<button type="button" class="ghost danger" style="font-size:12.5px;padding:7px 12px" onclick="removeAvatar().then(() => renderSettingsModalContent())">Hapus Foto</button>` : ''}
+          </div>
+        </div>
+
+        <div class="st-field-block">
+          <div class="mute" style="margin-bottom:10px">Email terdaftar: <b style="color:var(--ink)">${esc(email)}</b></div>
+          <label class="field-label" for="pf_uname">Nama Panggilan / Username</label>
+          <input id="pf_uname" placeholder="Masukkan nama panggilan" value="${esc(uname)}">
+          <button type="button" class="wl-btn-primary" style="margin-top:10px" onclick="saveUsername().then(() => { renderSettingsModalContent(); renderProfileModalContent(); })">Simpan Perubahan Nama</button>
+        </div>
+      </div>
+    `;
+  } else if (settingsSubPage === 'security') {
+    bodyHtml = `
+      <div class="st-sub-body">
+        <div class="st-toggle-card">
+          <div>
+            <b>Sembunyikan Nominal Saldo</b>
+            <div class="mute">Masking angka saldo di Beranda untuk privasi</div>
+          </div>
+          <button type="button" class="outline" style="padding:8px 14px;font-size:12.5px" onclick="togglePrivacy();renderSettingsModalContent()">${HIDE_NUMS ? 'Aktif' : 'Nonaktif'}</button>
+        </div>
+
+        <div class="st-field-block" style="margin-top:16px">
+          <b style="display:block;margin-bottom:8px;color:var(--ink)">Ganti Kata Sandi</b>
+          <label class="field-label" for="pf_pw1">Kata Sandi Baru</label>
+          <input id="pf_pw1" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password">
+          <label class="field-label" for="pf_pw2">Konfirmasi Kata Sandi Baru</label>
+          <input id="pf_pw2" type="password" placeholder="Ulangi kata sandi baru" autocomplete="new-password">
+          <button type="button" class="wl-btn-primary" style="margin-top:10px" onclick="changePassword()">Perbarui Kata Sandi</button>
+        </div>
+      </div>
+    `;
+  } else if (settingsSubPage === 'theme') {
+    bodyHtml = `<div class="st-sub-body">${themeListHtml()}</div>`;
+  } else if (settingsSubPage === 'currency') {
+    const curs = [
+      ['IDR', 'Rupiah Indonesia (Rp)'],
+      ['USD', 'Dolar AS ($)'],
+      ['SGD', 'Dolar Singapura (S$)'],
+      ['MYR', 'Ringgit Malaysia (RM)'],
+      ['EUR', 'Euro (€)'],
+      ['JPY', 'Yen Jepang (¥)']
+    ];
+    bodyHtml = `
+      <div class="st-list">
+        ${curs.map(([code, name]) => `
+          <button type="button" class="st-row" onclick="setCur('${code}');renderSettingsModalContent()">
+            <span class="st-cur-code">${code}</span>
+            <span class="st-lbl">${name}</span>
+            ${curCode === code ? `<span style="color:var(--main);display:flex">${ICONS.check}</span>` : ''}
+          </button>
+        `).join('')}
+      </div>
+    `;
+  } else if (settingsSubPage === 'ai') {
+    bodyHtml = `
+      <div class="st-sub-body">
+        <div class="st-field-block">
+          <p class="mute" style="margin:0 0 12px;line-height:1.5">Dapatkan API Key gratis di <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style="color:var(--main);font-weight:700">aistudio.google.com</a> untuk hasil pindai struk AI yang lebih akurat.</p>
+          <label class="field-label" for="st_gem_key">Google Gemini API Key</label>
+          <input id="st_gem_key" type="password" placeholder="${hasKey ? 'API Key tersimpan (isi baru untuk ganti)' : 'Masukkan Gemini API Key (AIzaSy...)'}">
+          <button type="button" class="wl-btn-primary" style="margin-top:10px" onclick="saveGeminiKey(document.getElementById('st_gem_key').value);renderSettingsModalContent()">Simpan API Key</button>
+        </div>
+      </div>
+    `;
+  } else if (settingsSubPage === 'data') {
+    bodyHtml = `
+      <div class="st-list">
+        <button type="button" class="st-row" onclick="exportXlsx()">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M12 18v-6M9 15l3 3 3-3"/></svg></span>
+          <span class="st-lbl">Unduh Laporan Excel (.xlsx)</span>
+          ${ST_CHEVRON}
+        </button>
+        <button type="button" class="st-row" onclick="exportBackupJson()">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+          <span class="st-lbl">Cadangkan Semua Data (JSON)</span>
+          ${ST_CHEVRON}
+        </button>
+        <label class="st-row" style="cursor:pointer">
+          <span class="st-ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+          <span class="st-lbl">Pulihkan dari Cadangan JSON</span>
+          ${ST_CHEVRON}
+          <input type="file" accept=".json" style="display:none" onchange="if(this.files && this.files[0]) restoreBackupJson(this.files[0])">
+        </label>
+      </div>
+    `;
+  }
+
+  modal.innerHTML = `
+    <div class="st-sheet">
+      <div class="st-head">
+        <div class="st-head-left">
+          ${settingsSubPage !== 'root' ? `<button type="button" class="st-head-btn" onclick="setSettingsPage('root')" aria-label="Kembali">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>` : ''}
+        </div>
+        <h3 class="st-title">${titles[settingsSubPage]}</h3>
+        <div class="st-head-right">
+          <button type="button" class="st-head-btn" onclick="closeSettingsView()" aria-label="Tutup Pengaturan">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="st-scroll">${bodyHtml}</div>
+    </div>
+  `;
+}
+
+function openSettingsView(page: SettingsSubPage = 'root') {
+  const existing = document.getElementById('duitkuSettingsModal');
+  if (existing) existing.remove();
+  settingsSubPage = page;
+  const modal = document.createElement('div');
+  modal.id = 'duitkuSettingsModal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'Pengaturan Duitku');
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeSettingsView();
+  });
+  document.body.appendChild(modal);
+  renderSettingsModalContent();
+}
+
+function closeSettingsView() {
+  const m = document.getElementById('duitkuSettingsModal');
+  if (!m || m.classList.contains('st-exit')) return;
+  m.classList.add('st-exit');
+  setTimeout(() => m.remove(), 200);
+}
+
+function setSettingsPage(page: SettingsSubPage) {
+  settingsSubPage = page;
+  renderSettingsModalContent();
 }
 
 async function addSav(p?: string) {
@@ -4133,6 +4368,7 @@ function bindWindowGlobals() {
     openDailyReceipt, closeReceiptModal, copyDailyReceiptText,
     showSuccessCelebration, closeSuccessCelebration,
     openProfileView, closeProfileView, toggleMascotStudio, setMascotTab, setMascotOpt, randomizeMascot, saveAndCloseMascotStudio, pokeMascot,
+    openSettingsView, closeSettingsView, setSettingsPage, renderSettingsModalContent, renderProfileModalContent,
     openReportInNewTab: () => (window as any).openReportInNewTab && (window as any).openReportInNewTab(),
     exportXlsx, importCsv, downloadSampleCsv, exportBackupJson, restoreBackupJson,
     setTxPreset, setTxTypeFilter, clearSearchInput,
@@ -4161,6 +4397,8 @@ bindWindowGlobals();
 if (typeof document !== 'undefined') {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const stM = document.getElementById('duitkuSettingsModal');
+      if (stM) { closeSettingsView(); return; }
       const celM = document.getElementById('duitkuSuccessModal');
       if (celM) { closeSuccessCelebration(); return; }
       const pfM = document.getElementById('duitkuProfileModal');
@@ -4251,6 +4489,11 @@ declare global {
     randomizeMascot: () => void;
     saveAndCloseMascotStudio: () => void;
     pokeMascot: () => void;
+    openSettingsView: (page?: any) => void;
+    closeSettingsView: () => void;
+    setSettingsPage: (page: any) => void;
+    renderSettingsModalContent: () => void;
+    renderProfileModalContent: () => void;
     openReportInNewTab: () => void;
     exportXlsx: () => void;
     importCsv: (file: File) => void;
