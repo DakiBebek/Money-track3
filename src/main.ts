@@ -3119,17 +3119,13 @@ function showSuccessCelebration(opts: { title: string; label: string; value: str
   modal.setAttribute('aria-label', opts.title.replace(/\n/g, ' '));
   modal.innerHTML = `
     <div class="cel-stage">
-      <div class="cel-brand-pill">
-        <span class="cel-brand-dot" aria-hidden="true"></span>
-        <span>Duitku</span>
-      </div>
       <div class="cel-center">
         <div class="cel-hero" aria-hidden="true">
           <div class="cel-beam"></div>
           <div class="cel-portal">
             <div class="cel-ring-outer"></div>
             <div class="cel-ring-mid">
-              <div class="cel-core">${ICONS.check}</div>
+              <div class="cel-core"></div>
             </div>
           </div>
           <div class="cel-badge">
@@ -3147,10 +3143,8 @@ function showSuccessCelebration(opts: { title: string; label: string; value: str
               </defs>
               <path d="M50 4C61 4 65 18 74 26C82 35 96 39 96 50C96 61 82 65 74 74C65 82 61 96 50 96C39 96 35 82 26 74C18 65 4 61 4 50C4 39 18 35 26 26C35 18 39 4 50 4Z" fill="url(#celBadgeGrad)"/>
               <path d="M50 4C61 4 65 18 74 26C82 35 96 39 96 50C96 61 82 65 74 74C65 82 61 96 50 96C39 96 35 82 26 74C18 65 4 61 4 50C4 39 18 35 26 26C35 18 39 4 50 4Z" fill="url(#celGlassSheen)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
-              <circle cx="50" cy="50" r="22" fill="rgba(255,255,255,0.94)"/>
-              <rect x="37.5" y="41.5" width="25" height="17" rx="4.5" style="fill: var(--hero1, #0f172a)"/>
-              <rect x="41" y="46.5" width="6" height="4.5" rx="1.2" fill="#facc15"/>
-              <circle cx="57" cy="50" r="2.2" style="fill: var(--cel-a)"/>
+              <circle cx="50" cy="50" r="23" fill="rgba(255,255,255,0.96)"/>
+              <path d="M39 50.5L46.5 58L61.5 42.5" style="stroke: var(--cel-a)" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
           </div>
           <span class="cel-spark s1">${SPARK4_SVG}</span>
@@ -3162,11 +3156,8 @@ function showSuccessCelebration(opts: { title: string; label: string; value: str
         <div class="cel-copy">
           <h2 class="cel-title">${esc(opts.title)}</h2>
           <div class="cel-label">${esc(opts.label)}</div>
-          <div class="cel-metric">
-            <span>${esc(opts.value)}</span>
-            <span class="cel-metric-spark" aria-hidden="true">${SPARK4_SVG}</span>
-          </div>
-          ${opts.sub ? `<div><span class="cel-sub">${esc(opts.sub)}</span></div>` : ''}
+          <div class="cel-metric">${esc(opts.value)}</div>
+          ${opts.sub ? `<div class="cel-sub">${esc(opts.sub)}</div>` : ''}
         </div>
       </div>
 

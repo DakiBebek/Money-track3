@@ -2451,29 +2451,6 @@ nav button {
   justify-content: space-between;
 }
 
-.cel-brand-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-sm);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink-secondary);
-}
-.cel-brand-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--cel-a);
-  box-shadow: 0 0 0 3px var(--cel-tint);
-}
-
 .cel-center {
   flex: 1;
   display: flex;
@@ -2533,17 +2510,6 @@ nav button {
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.34) 0%, var(--cel-b) 82%);
   border: 2px solid rgba(255, 255, 255, 0.55);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #ffffff;
-}
-.cel-core svg {
-  width: 22px;
-  height: 22px;
-  transform: scaleY(0.68);
-  opacity: 0.94;
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.65));
 }
 
 /* Vertical translucent light shafts rising from portal */
@@ -2627,6 +2593,11 @@ nav button {
 
 /* Staggered celebration text */
 .cel-copy {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
   opacity: 0;
   transform: translateY(14px);
   animation: celTextReveal 0.48s cubic-bezier(0.22, 1, 0.36, 1) 0.26s forwards;
@@ -2635,30 +2606,34 @@ nav button {
   to { opacity: 1; transform: translateY(0); }
 }
 .cel-title {
-  font-size: 28px;
+  display: block;
+  width: 100%;
+  text-align: center;
+  font-size: 26px;
   font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
   color: var(--ink);
-  margin: 0 0 18px;
+  margin: 0 0 14px;
+  padding: 0;
   white-space: pre-line;
 }
 .cel-label {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--mute);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 .cel-metric {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+  display: block;
+  width: 100%;
+  text-align: center;
   font-size: 30px;
   font-weight: 800;
   letter-spacing: -0.03em;
+  line-height: 1.15;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -2668,21 +2643,14 @@ nav button {
 #duitkuSuccessModal.cel-tone-out .cel-metric {
   color: var(--out);
 }
-.cel-metric-spark {
-  width: 22px;
-  height: 22px;
-  color: var(--cel-a);
-  display: inline-flex;
-  flex-shrink: 0;
-}
 .cel-sub {
-  margin-top: 10px;
+  margin-top: 12px;
   display: inline-block;
-  padding: 5px 12px;
+  padding: 5px 14px;
   border-radius: 999px;
   background: var(--card);
   border: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 600;
   color: var(--ink-secondary);
 }
