@@ -4114,3 +4114,238 @@ nav button {
     box-shadow: 0 28px 70px -14px rgba(9, 13, 22, 0.55);
   }
 }
+
+/* ====== MASCOT AVATAR FALLBACK, REMINDERS & TX DETAIL SHEET ====== */
+.avatar-mascot-ring {
+  border-radius: 50%;
+  background: var(--main-light);
+  border: 1.5px solid color-mix(in srgb, var(--main) 34%, var(--line));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+.avatar-mascot-ring .ms-svg {
+  transform: translateY(2px);
+}
+
+.reminder-card {
+  margin-top: 12px;
+  padding: 16px;
+}
+.rem-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.rem-head > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rem-heading {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.rem-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 11px;
+  font-weight: 700;
+}
+.rem-list {
+  display: flex;
+  flex-direction: column;
+}
+.rem-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.rem-row:first-child {
+  border-top: 0;
+  padding-top: 2px;
+}
+.rem-row:last-child {
+  padding-bottom: 0;
+}
+.rem-info {
+  min-width: 0;
+}
+.rem-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rem-sub {
+  font-size: 11.5px;
+  color: var(--mute);
+  margin-top: 1px;
+}
+.rem-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  font-size: 13px;
+}
+.rem-pay-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--main);
+  color: #ffffff;
+  border: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+/* Transaction Detail Sheet */
+#duitkuTxDetailModal {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  background: rgba(9, 13, 22, 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+  animation: wlFadeIn 0.2s ease-out forwards;
+}
+#duitkuTxDetailModal.st-exit {
+  animation: wlFadeOut 0.18s ease-in forwards;
+}
+.txd-sheet {
+  width: 100%;
+  max-width: 460px;
+  background: var(--card);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-radius: 26px 26px 0 0;
+  padding: 18px 22px max(26px, env(safe-area-inset-bottom, 22px));
+  box-shadow: 0 -20px 60px -12px rgba(9, 13, 22, 0.45);
+  animation: wlSheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+#duitkuTxDetailModal.st-exit .txd-sheet {
+  animation: wlSheetDown 0.18s ease-in forwards;
+}
+.txd-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.txd-badge {
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.txd-badge.is-in { background: var(--in-bg); color: var(--in); }
+.txd-badge.is-out { background: var(--out-bg); color: var(--out); }
+
+.txd-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 8px 0 18px;
+}
+.txd-ico {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+.txd-ico svg { width: 24px; height: 24px; }
+.txd-amount {
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.txd-cat {
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.txd-meta {
+  background: var(--card-subtle);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 4px 14px;
+  margin-bottom: 16px;
+}
+.txd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.txd-row:last-child { border-bottom: 0; }
+.txd-row span { color: var(--mute); }
+.txd-row b { color: var(--ink); text-align: right; font-weight: 600; }
+
+.txd-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.txd-sub-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.txd-del-btn {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--out);
+  border: 0;
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: none;
+  cursor: pointer;
+}
+.txd-del-btn:hover {
+  background: var(--out-bg);
+  transform: none;
+}
+
+@media (min-width: 820px) {
+  #duitkuTxDetailModal {
+    align-items: center;
+    padding: 24px;
+  }
+  .txd-sheet {
+    border-radius: 26px;
+    border-bottom: 1px solid var(--line);
+    box-shadow: 0 28px 70px -14px rgba(9, 13, 22, 0.52);
+  }
+}

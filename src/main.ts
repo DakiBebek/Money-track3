@@ -711,7 +711,9 @@ function avatarImgHtml(u: any, size = 32) {
     return `<img src="${esc(av)}" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;border:2px solid var(--main);box-shadow:var(--shadow-sm);flex-shrink:0" alt="Avatar">`;
   }
   
-  return `<div style="width:${size}px;height:${size}px;border-radius:50%;background:linear-gradient(135deg,var(--main),var(--main2));color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:${Math.round(size*0.42)}px;box-shadow:var(--shadow-sm);flex-shrink:0;text-transform:uppercase">${esc(initial)}</div>`;
+  return `<div class="avatar-mascot-ring" style="width:${size}px;height:${size}px" title="Maskot Duitku">
+    ${renderMascotSvg(getMascotConfig(), Math.round(size * 0.94), 'av' + size)}
+  </div>`;
 }
 
 function userAvatarBtn(size = 32) {
@@ -1859,6 +1861,8 @@ function home() {
 
       ${diffBadge ? `<div class="summary-compare">${diffBadge}</div>` : ''}
     </div>
+
+    ${upcomingRemindersHtml(thisMonth)}
       </div><!-- /.home-col-main -->
 
       <div class="home-col-side">
@@ -2100,7 +2104,7 @@ function trx() {
         </div>
         ${items.map(t => `
           <div class="tx-row">
-            <div class="txitem" style="cursor:pointer;flex:1" onclick="editRow('transactions','${t.id}')">
+            <div class="txitem" style="cursor:pointer;flex:1" onclick="openTxDetail('${t.id}')">
               <div class="icon ${t.type === 'income' ? 'tx-in' : 'tx-out'}">${catIcon(t.category)}</div>
               <div>
                 <div class="tx-title-line">
@@ -2113,7 +2117,7 @@ function trx() {
               </div>
             </div>
             <div class="tx-right-col">
-              <b class="${t.type === 'income' ? 'in' : 'out'} num" style="font-size:14.5px;letter-spacing:-0.01em;cursor:pointer" onclick="editRow('transactions','${t.id}')">${t.type === 'income' ? '+' : '-'}${rp(t.amount)}</b>
+              <b class="${t.type === 'income' ? 'in' : 'out'} num" style="font-size:14.5px;letter-spacing:-0.01em;cursor:pointer" onclick="openTxDetail('${t.id}')">${t.type === 'income' ? '+' : '-'}${rp(t.amount)}</b>
               <button type="button" class="tx-del-btn" onclick="event.stopPropagation();del('transactions','${t.id}')" title="Hapus transaksi" aria-label="Hapus transaksi">${ICONS.trash}</button>
             </div>
           </div>
@@ -3944,6 +3948,7 @@ function saveAndCloseMascotStudio() {
   saveMascotConfig(cfg, true);
   profileStudioOpen = false;
   mascotQuote = 'Keren banget!';
+  render();
   renderProfileModalContent();
   toast('Gaya maskot berhasil disimpan', 'success');
 }
@@ -4196,6 +4201,123 @@ function setSettingsPage(page: SettingsSubPage) {
   renderSettingsModalContent();
 }
 
+// ====== UPCOMING INSTALLMENT & RECURRING REMINDERS (BERANDA) ======
+function upcomingRemindersHtml(thisMonth: string): string {
+  const paidInstIds = new Set(
+    S.tx
+      .filter(t => t.installment_id && (t.date || '').slice(0, 7) === thisMonth)
+      .map(t => t.installment_id)
+  );
+
+  const unpaidInst = S.inst.filter(i => i.paid_months < i.total_months && !paidInstIds.has(i.id));
+  const upcomingRec = S.rec.filter(r => r.last_run !== thisMonth);
+
+  if (!unpaidInst.length && !upcomingRec.length) return '';
+
+  const rows: string[] = [];
+  for (const i of unpaidInst.slice(0, 3)) {
+    rows.push(`
+      <div class="rem-row">
+        <div class="rem-info">
+          <div class="rem-title">${esc(i.name)}</div>
+          <div class="rem-sub">Cicilan ${i.paid_months + 1}/${i.total_months} · ${esc(accName(i.account_id))}</div>
+        </div>
+        <div class="rem-right">
+          <b class="out num">${rp(i.monthly_amount)}</b>
+          <button type="button" class="rem-pay-btn" onclick="pay('${i.id}')">Bayar</button>
+        </div>
+      </div>`);
+  }
+
+  for (const r of upcomingRec.slice(0, Math.max(0, 4 - rows.length))) {
+    rows.push(`
+      <div class="rem-row">
+        <div class="rem-info">
+          <div class="rem-title">${esc(r.name)}</div>
+          <div class="rem-sub">Rutin tgl ${r.day_of_month} · ${esc(accName(r.account_id))}</div>
+        </div>
+        <div class="rem-right">
+          <b class="${r.type === 'income' ? 'in' : 'out'} num">${r.type === 'income' ? '+' : '-'}${rp(r.amount)}</b>
+        </div>
+      </div>`);
+  }
+
+  const totalCount = unpaidInst.length + upcomingRec.length;
+  return `
+    <div class="card reminder-card">
+      <div class="rem-head">
+        <div>
+          <b class="rem-heading">Pengingat Bulan Ini</b>
+          <span class="rem-pill">${totalCount} menunggu</span>
+        </div>
+        ${unpaidInst.length ? `<button type="button" class="ghost-link" onclick="S.tab='inst';render()">Cicilan ›</button>` : ''}
+      </div>
+      <div class="rem-list">${rows.join('')}</div>
+    </div>
+  `;
+}
+
+// ====== TRANSACTION DETAIL & QUICK-EDIT SHEET ======
+function openTxDetail(id: string) {
+  const t = S.tx.find(x => x.id === id);
+  if (!t) return;
+  const existing = document.getElementById('duitkuTxDetailModal');
+  if (existing) existing.remove();
+
+  const isIn = t.type === 'income';
+  const dateLabel = t.date
+    ? new Date(t.date + 'T00:00:00').toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    : '-';
+
+  const modal = document.createElement('div');
+  modal.id = 'duitkuTxDetailModal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', 'Detail Transaksi');
+  modal.innerHTML = `
+    <div class="txd-sheet">
+      <div class="txd-head">
+        <span class="txd-badge ${isIn ? 'is-in' : 'is-out'}">${isIn ? 'Pemasukan' : 'Pengeluaran'}</span>
+        <button type="button" class="st-head-btn" onclick="closeTxDetail()" aria-label="Tutup Detail">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="txd-hero">
+        <div class="txd-ico ${isIn ? 'tx-in' : 'tx-out'}">${catIcon(t.category)}</div>
+        <div class="txd-amount ${isIn ? 'in' : 'out'} num">${isIn ? '+' : '-'}${rp(t.amount)}</div>
+        <div class="txd-cat">${esc(t.category || 'Lainnya')}</div>
+      </div>
+
+      <div class="txd-meta">
+        <div class="txd-row"><span>Tanggal</span><b>${esc(dateLabel)}</b></div>
+        <div class="txd-row"><span>Rekening</span><b>${esc(accName(t.account_id))}</b></div>
+        <div class="txd-row"><span>Catatan</span><b>${esc(t.note || 'Tidak ada catatan')}</b></div>
+      </div>
+
+      <div class="txd-actions">
+        <button type="button" class="wl-btn-primary" onclick="closeTxDetail();editRow('transactions','${t.id}')">Edit Transaksi</button>
+        <div class="txd-sub-actions">
+          <button type="button" class="wl-btn-secondary" onclick="closeTxDetail();duplicateTx('${t.id}')">Duplikat</button>
+          <button type="button" class="wl-btn-secondary" onclick="closeTxDetail();openDailyReceipt('${t.date}')">Lihat Struk</button>
+        </div>
+        <button type="button" class="txd-del-btn" onclick="closeTxDetail();del('transactions','${t.id}')">Hapus Transaksi</button>
+      </div>
+    </div>
+  `;
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeTxDetail();
+  });
+  document.body.appendChild(modal);
+}
+
+function closeTxDetail() {
+  const m = document.getElementById('duitkuTxDetailModal');
+  if (!m || m.classList.contains('st-exit')) return;
+  m.classList.add('st-exit');
+  setTimeout(() => m.remove(), 180);
+}
+
 async function addSav(p?: string) {
   p = p || 's_';
   if (!v(p + 'name')) return alert('Isi nama tabungan.');
@@ -4410,6 +4532,7 @@ function bindWindowGlobals() {
     showSuccessCelebration, closeSuccessCelebration,
     openProfileView, closeProfileView, toggleMascotStudio, setMascotTab, setMascotOpt, randomizeMascot, saveAndCloseMascotStudio, pokeMascot,
     openSettingsView, closeSettingsView, setSettingsPage, renderSettingsModalContent, renderProfileModalContent,
+    openTxDetail, closeTxDetail,
     openReportInNewTab: () => (window as any).openReportInNewTab && (window as any).openReportInNewTab(),
     exportXlsx, importCsv, downloadSampleCsv, exportBackupJson, restoreBackupJson,
     setTxPreset, setTxTypeFilter, clearSearchInput,
@@ -4438,6 +4561,8 @@ bindWindowGlobals();
 if (typeof document !== 'undefined') {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const txdM = document.getElementById('duitkuTxDetailModal');
+      if (txdM) { closeTxDetail(); return; }
       const stM = document.getElementById('duitkuSettingsModal');
       if (stM) { closeSettingsView(); return; }
       const celM = document.getElementById('duitkuSuccessModal');
@@ -4535,6 +4660,8 @@ declare global {
     setSettingsPage: (page: any) => void;
     renderSettingsModalContent: () => void;
     renderProfileModalContent: () => void;
+    openTxDetail: (id: string) => void;
+    closeTxDetail: () => void;
     openReportInNewTab: () => void;
     exportXlsx: () => void;
     importCsv: (file: File) => void;
