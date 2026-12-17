@@ -1740,11 +1740,8 @@ function home() {
         </div>
       </div>
       <div class="top-actions">
-        <button class="top-btn" onclick="togglePrivacy()" title="Sembunyikan/Tampilkan Saldo">
+        <button class="top-btn" onclick="togglePrivacy()" title="Sembunyikan/Tampilkan Saldo" aria-label="Sembunyikan atau tampilkan saldo">
           ${HIDE_NUMS ? ICONS.eyeOff : ICONS.eye}
-        </button>
-        <button class="top-btn" onclick="toggleThemeSheet(true)" title="Pengaturan">
-          ${ICONS.settings}
         </button>
       </div>
     </div>
@@ -1811,7 +1808,7 @@ function home() {
           </div>
           <button type="button" class="deck-nav-btn" onclick="tossDeckCard('homeCardDeck', 1)" aria-label="Kartu berikutnya">${ICONS.chevronRight}</button>
         </div>
-        <div class="deck-hint">Geser atau lempar kartu ke kiri/kanan untuk ganti rekening</div>
+        <div class="deck-hint">Geser kartu untuk ganti rekening</div>
       ` : ''}
     </div>
 
@@ -1951,7 +1948,10 @@ function home() {
 
     <div class="section-head">
       <h2>Laporan & Ekspor</h2>
-      <input id="x_m" type="month" value="${m}" class="inline-month-input" title="Pilih periode laporan">
+      <label class="inline-month-pill" title="Pilih periode laporan">
+        <span>${label}</span>
+        <input id="x_m" type="month" value="${m}" onchange="S.month=this.value;render()">
+      </label>
     </div>
     <div class="card export-card">
       <div class="export-grid">
@@ -1973,19 +1973,6 @@ function home() {
         </button>
       </div>
       <input id="impFile" type="file" accept=".csv,text/csv" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;opacity:0" onchange="if(this.files && this.files[0]) { importCsv(this.files[0]); this.value = ''; }">
-      
-      <details class="filter-advanced" style="margin-top:12px">
-        <summary>
-          <span>Cadangan Penuh (JSON Backup & Pulihkan)</span>
-          <span class="mute" style="font-size:11px">Buka ▾</span>
-        </summary>
-        <div style="display:flex;gap:8px;margin-top:10px">
-          <button type="button" class="outline" onclick="exportBackupJson()" style="flex:1;font-size:12px;padding:9px 12px">Cadangkan JSON</button>
-          <label for="restoreFile" class="scanBtn" style="flex:1;text-align:center;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;padding:9px 12px">Pulihkan JSON</label>
-        </div>
-        <input id="restoreFile" type="file" accept=".json,application/json" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;opacity:0" onchange="if(this.files && this.files[0]) { restoreBackupJson(this.files[0]); this.value = ''; }">
-      </details>
-
       <div id="impStatus"></div>
     </div>
       </div><!-- /.home-col-side -->
