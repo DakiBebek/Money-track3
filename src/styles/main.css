@@ -3475,29 +3475,43 @@ nav button {
   color: var(--main);
 }
 
-/* Mascot SVG Animations */
+/* Mascot SVG Animations (flat-vector chibi character motion) */
 .ms-body-group {
-  transform-origin: 90px 148px;
+  transform-origin: 90px 164px;
   animation: msBreathe 3.2s ease-in-out infinite;
 }
+.ms-head {
+  transform-origin: 90px 116px;
+  animation: msHeadTilt 4.8s ease-in-out infinite;
+}
 .ms-shadow {
-  transform-origin: 90px 164px;
+  transform-origin: 90px 174px;
   animation: msShadow 3.2s ease-in-out infinite;
 }
 .ms-eyes {
-  transform-origin: 90px 92px;
+  transform-origin: 90px 84px;
   animation: msBlink 4.2s ease-in-out infinite;
 }
 .ms-arm-right {
-  transform-origin: 132px 112px;
-  animation: msWave 2.8s ease-in-out infinite;
+  transform-origin: 120px 128px;
+  animation: msWave 2.6s ease-in-out infinite;
 }
-.ms-halo {
-  animation: msHaloFloat 2.6s ease-in-out infinite;
+.ms-wing-left {
+  transform-origin: 60px 128px;
+  animation: msWingLeft 2.6s ease-in-out 0.3s infinite;
+}
+.ms-tail {
+  transform-origin: 62px 152px;
+  animation: msTailWag 2.2s ease-in-out infinite;
 }
 @keyframes msBreathe {
   0%, 100% { transform: translateY(0) scaleY(1) scaleX(1); }
-  50% { transform: translateY(-5px) scaleY(1.025) scaleX(0.985); }
+  50% { transform: translateY(-4px) scaleY(1.02) scaleX(0.99); }
+}
+@keyframes msHeadTilt {
+  0%, 100% { transform: rotate(0deg); }
+  35% { transform: rotate(2.2deg); }
+  70% { transform: rotate(-2deg); }
 }
 @keyframes msShadow {
   0%, 100% { transform: scaleX(1); opacity: 0.9; }
@@ -3505,15 +3519,19 @@ nav button {
 }
 @keyframes msBlink {
   0%, 44%, 50%, 100% { transform: scaleY(1); }
-  47% { transform: scaleY(0.12); }
+  47% { transform: scaleY(0.1); }
 }
 @keyframes msWave {
   0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-9deg); }
+  50% { transform: rotate(-10deg); }
 }
-@keyframes msHaloFloat {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
+@keyframes msWingLeft {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(6deg); }
+}
+@keyframes msTailWag {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-10deg); }
 }
 @keyframes msHop {
   0% { transform: translateY(0) scale(1); }
