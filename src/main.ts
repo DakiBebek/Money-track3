@@ -2407,7 +2407,8 @@ async function execSavMove(savId: string, action: string) {
       title: action === 'deposit' ? 'Setoran\nBerhasil!' : 'Penarikan\nBerhasil!',
       label: action === 'deposit' ? 'SETORAN TABUNGAN' : 'PENARIKAN TABUNGAN',
       value: (action === 'deposit' ? '+' : '-') + rp(amt),
-      sub: x ? x.name : 'Tabungan'
+      sub: x ? x.name : 'Tabungan',
+      tone: action === 'deposit' ? 'in' : 'out'
     });
   }
 }
@@ -3105,62 +3106,78 @@ function closeSuccessCelebration() {
   setTimeout(() => m.remove(), 210);
 }
 
-function showSuccessCelebration(opts: { title: string; label: string; value: string; sub?: string }) {
+function showSuccessCelebration(opts: { title: string; label: string; value: string; sub?: string; tone?: 'main' | 'in' | 'out' }) {
   const existing = document.getElementById('duitkuSuccessModal');
   if (existing) existing.remove();
 
+  const tone = opts.tone || 'main';
   const modal = document.createElement('div');
   modal.id = 'duitkuSuccessModal';
+  modal.className = `cel-tone-${tone}`;
   modal.setAttribute('role', 'dialog');
   modal.setAttribute('aria-modal', 'true');
   modal.setAttribute('aria-label', opts.title.replace(/\n/g, ' '));
   modal.innerHTML = `
-    <div style="height:4px"></div>
-    <div class="cel-center">
-      <div class="cel-hero" aria-hidden="true">
-        <div class="cel-beam"></div>
-        <div class="cel-portal">
-          <div class="cel-ring-outer"></div>
-          <div class="cel-ring-mid">
-            <div class="cel-core">${ICONS.check}</div>
+    <div class="cel-stage">
+      <div class="cel-brand-pill">
+        <span class="cel-brand-dot" aria-hidden="true"></span>
+        <span>Duitku</span>
+      </div>
+      <div class="cel-center">
+        <div class="cel-hero" aria-hidden="true">
+          <div class="cel-beam"></div>
+          <div class="cel-portal">
+            <div class="cel-ring-outer"></div>
+            <div class="cel-ring-mid">
+              <div class="cel-core">${ICONS.check}</div>
+            </div>
           </div>
+          <div class="cel-badge">
+            <svg viewBox="0 0 100 100" fill="none">
+              <defs>
+                <linearGradient id="celBadgeGrad" x1="12%" y1="8%" x2="88%" y2="92%">
+                  <stop offset="0%" style="stop-color: var(--cel-a)"/>
+                  <stop offset="100%" style="stop-color: var(--cel-b)"/>
+                </linearGradient>
+                <linearGradient id="celGlassSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+                  <stop offset="48%" stop-color="#ffffff" stop-opacity="0.06"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+                </linearGradient>
+              </defs>
+              <path d="M50 4C61 4 65 18 74 26C82 35 96 39 96 50C96 61 82 65 74 74C65 82 61 96 50 96C39 96 35 82 26 74C18 65 4 61 4 50C4 39 18 35 26 26C35 18 39 4 50 4Z" fill="url(#celBadgeGrad)"/>
+              <path d="M50 4C61 4 65 18 74 26C82 35 96 39 96 50C96 61 82 65 74 74C65 82 61 96 50 96C39 96 35 82 26 74C18 65 4 61 4 50C4 39 18 35 26 26C35 18 39 4 50 4Z" fill="url(#celGlassSheen)" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"/>
+              <circle cx="50" cy="50" r="22" fill="rgba(255,255,255,0.94)"/>
+              <rect x="37.5" y="41.5" width="25" height="17" rx="4.5" style="fill: var(--hero1, #0f172a)"/>
+              <rect x="41" y="46.5" width="6" height="4.5" rx="1.2" fill="#facc15"/>
+              <circle cx="57" cy="50" r="2.2" style="fill: var(--cel-a)"/>
+            </svg>
+          </div>
+          <span class="cel-spark s1">${SPARK4_SVG}</span>
+          <span class="cel-spark s2">${SPARK4_SVG}</span>
+          <span class="cel-spark s3">${SPARK4_SVG}</span>
+          <span class="cel-spark s4">${SPARK4_SVG}</span>
         </div>
-        <div class="cel-badge">
-          <svg viewBox="0 0 100 100" fill="none">
-            <defs>
-              <linearGradient id="celBadgeGrad" x1="15%" y1="10%" x2="85%" y2="90%">
-                <stop offset="0%" stop-color="#84cc16"/>
-                <stop offset="55%" stop-color="#22c55e"/>
-                <stop offset="100%" stop-color="#10b981"/>
-              </linearGradient>
-            </defs>
-            <path d="M50 4C61 4 65 18 74 26C82 35 96 39 96 50C96 61 82 65 74 74C65 82 61 96 50 96C39 96 35 82 26 74C18 65 4 61 4 50C4 39 18 35 26 26C35 18 39 4 50 4Z" fill="url(#celBadgeGrad)"/>
-            <circle cx="50" cy="50" r="21" fill="#ffffff"/>
-            <rect x="39" y="42" width="22" height="16" rx="4" fill="#18181b"/>
-            <circle cx="55" cy="50" r="2.2" fill="#4ade80"/>
-          </svg>
+
+        <div class="cel-copy">
+          <h2 class="cel-title">${esc(opts.title)}</h2>
+          <div class="cel-label">${esc(opts.label)}</div>
+          <div class="cel-metric">
+            <span>${esc(opts.value)}</span>
+            <span class="cel-metric-spark" aria-hidden="true">${SPARK4_SVG}</span>
+          </div>
+          ${opts.sub ? `<div><span class="cel-sub">${esc(opts.sub)}</span></div>` : ''}
         </div>
-        <span class="cel-spark s1">${SPARK4_SVG}</span>
-        <span class="cel-spark s2">${SPARK4_SVG}</span>
-        <span class="cel-spark s3">${SPARK4_SVG}</span>
-        <span class="cel-spark s4">${SPARK4_SVG}</span>
       </div>
 
-      <div class="cel-copy">
-        <h2 class="cel-title">${esc(opts.title)}</h2>
-        <div class="cel-label">${esc(opts.label)}</div>
-        <div class="cel-metric">
-          <span>${esc(opts.value)}</span>
-          <span class="cel-metric-spark" aria-hidden="true">${SPARK4_SVG}</span>
-        </div>
-        ${opts.sub ? `<div><span class="cel-sub">${esc(opts.sub)}</span></div>` : ''}
+      <div class="cel-footer">
+        <button type="button" class="cel-cta" onclick="closeSuccessCelebration()">Lanjutkan</button>
       </div>
-    </div>
-
-    <div class="cel-footer">
-      <button type="button" class="cel-cta" onclick="closeSuccessCelebration()">Lanjutkan</button>
     </div>
   `;
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) closeSuccessCelebration();
+  });
   document.body.appendChild(modal);
   setTimeout(() => {
     const btn = modal.querySelector<HTMLButtonElement>('.cel-cta');
@@ -3291,7 +3308,8 @@ async function addTx(p?: string) {
       title: isEdit ? 'Perubahan\nTersimpan!' : 'Transaksi\nTercatat!',
       label: payload.type === 'income' ? 'PEMASUKAN' : 'PENGELUARAN',
       value: (payload.type === 'income' ? '+' : '-') + rp(amt),
-      sub: `${accName(payload.account_id)} · ${payload.category || 'Lainnya'}`
+      sub: `${accName(payload.account_id)} · ${payload.category || 'Lainnya'}`,
+      tone: payload.type === 'income' ? 'in' : 'out'
     });
   }
 }
@@ -3350,7 +3368,8 @@ async function pay(id: string) {
       title: 'Cicilan\nTerbayar!',
       label: 'PEMBAYARAN BULAN INI',
       value: rp(i.monthly_amount),
-      sub: `${i.name} · ${i.paid_months + 1}/${i.total_months} bulan`
+      sub: `${i.name} · ${i.paid_months + 1}/${i.total_months} bulan`,
+      tone: 'out'
     });
   }
 }
@@ -3479,7 +3498,7 @@ declare global {
     openDailyReceipt: (dateStr: string) => void;
     closeReceiptModal: () => void;
     copyDailyReceiptText: (dateStr: string) => void;
-    showSuccessCelebration: (opts: { title: string; label: string; value: string; sub?: string }) => void;
+    showSuccessCelebration: (opts: { title: string; label: string; value: string; sub?: string; tone?: 'main' | 'in' | 'out' }) => void;
     closeSuccessCelebration: () => void;
     openReportInNewTab: () => void;
     exportXlsx: () => void;

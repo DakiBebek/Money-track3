@@ -2402,17 +2402,32 @@ nav button {
 
 /* ====== CELEBRATION / ACKNOWLEDGEMENT PORTAL SCREEN ====== */
 #duitkuSuccessModal {
+  --cel-a: var(--main);
+  --cel-b: var(--main2);
+  --cel-tint: var(--main-light);
   position: fixed;
   inset: 0;
   z-index: 99998;
-  background: var(--card);
+  background:
+    radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--cel-a) 12%, transparent) 0%, transparent 62%),
+    var(--bg);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  padding: max(32px, env(safe-area-inset-top, 24px)) 24px max(28px, env(safe-area-inset-bottom, 24px));
+  justify-content: center;
+  padding: max(24px, env(safe-area-inset-top, 20px)) 20px max(24px, env(safe-area-inset-bottom, 20px));
   animation: celOverlayIn 0.26s ease-out forwards;
   overflow: hidden;
+}
+#duitkuSuccessModal.cel-tone-in {
+  --cel-a: var(--in);
+  --cel-b: #047857;
+  --cel-tint: var(--in-bg);
+}
+#duitkuSuccessModal.cel-tone-out {
+  --cel-a: var(--out);
+  --cel-b: #be123c;
+  --cel-tint: var(--out-bg);
 }
 #duitkuSuccessModal.cel-exit {
   animation: celOverlayOut 0.22s ease-in forwards;
@@ -2424,6 +2439,39 @@ nav button {
 @keyframes celOverlayOut {
   from { opacity: 1; transform: scale(1); }
   to { opacity: 0; transform: scale(0.985); }
+}
+
+.cel-stage {
+  width: 100%;
+  max-width: 400px;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cel-brand-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-secondary);
+}
+.cel-brand-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--cel-a);
+  box-shadow: 0 0 0 3px var(--cel-tint);
 }
 
 .cel-center {
@@ -2447,7 +2495,7 @@ nav button {
   margin-bottom: 18px;
 }
 
-/* Concentric perspective portal pedestal */
+/* Concentric perspective portal pedestal (synced to active Duitku theme) */
 .cel-portal {
   position: absolute;
   bottom: 10px;
@@ -2463,8 +2511,8 @@ nav button {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  border: 6px solid rgba(139, 92, 246, 0.22);
-  background: radial-gradient(ellipse at center, rgba(139, 92, 246, 0.16) 0%, rgba(139, 92, 246, 0) 72%);
+  border: 5px solid color-mix(in srgb, var(--cel-a) 22%, transparent);
+  background: radial-gradient(ellipse at center, color-mix(in srgb, var(--cel-a) 16%, transparent) 0%, transparent 72%);
   animation: celPortalPulse 2.4s ease-in-out infinite;
 }
 .cel-ring-mid {
@@ -2472,8 +2520,8 @@ nav button {
   width: 128px;
   height: 50px;
   border-radius: 50%;
-  background: linear-gradient(180deg, #8b5cf6 0%, #6d28d9 100%);
-  box-shadow: 0 10px 26px -4px rgba(109, 40, 217, 0.55);
+  background: linear-gradient(180deg, var(--cel-a) 0%, var(--cel-b) 100%);
+  box-shadow: 0 10px 26px -4px color-mix(in srgb, var(--cel-a) 48%, transparent);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2483,7 +2531,7 @@ nav button {
   width: 96px;
   height: 36px;
   border-radius: 50%;
-  background: radial-gradient(ellipse at center, #c4b5fd 0%, #7c3aed 78%);
+  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.34) 0%, var(--cel-b) 82%);
   border: 2px solid rgba(255, 255, 255, 0.55);
   display: flex;
   align-items: center;
@@ -2494,8 +2542,8 @@ nav button {
   width: 22px;
   height: 22px;
   transform: scaleY(0.68);
-  opacity: 0.92;
-  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.7));
+  opacity: 0.94;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.65));
 }
 
 /* Vertical translucent light shafts rising from portal */
@@ -2506,20 +2554,25 @@ nav button {
   transform: translateX(-50%);
   width: 118px;
   height: 112px;
-  background: linear-gradient(180deg, rgba(139, 92, 246, 0) 0%, rgba(139, 92, 246, 0.14) 55%, rgba(124, 58, 237, 0.28) 100%);
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--cel-a) 12%, transparent) 55%,
+    color-mix(in srgb, var(--cel-a) 26%, transparent) 100%
+  );
   clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
   pointer-events: none;
   animation: celBeamIn 0.55s ease-out forwards;
 }
 
-/* Floating glowing emerald-lime diamond badge */
+/* Floating frosted-glass Duitku medallion badge */
 .cel-badge {
   position: relative;
   z-index: 3;
-  width: 84px;
-  height: 84px;
+  width: 86px;
+  height: 86px;
   margin-bottom: 48px;
-  filter: drop-shadow(0 14px 24px rgba(16, 185, 129, 0.42));
+  filter: drop-shadow(0 14px 24px color-mix(in srgb, var(--cel-a) 38%, transparent));
   animation:
     celBadgeRise 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards,
     celBadgeFloat 2.6s ease-in-out 0.68s infinite;
@@ -2530,7 +2583,7 @@ nav button {
   display: block;
 }
 
-/* Sparkle particles */
+/* Sparkle particles (Duitku semantic palette) */
 .cel-spark {
   position: absolute;
   z-index: 4;
@@ -2540,10 +2593,10 @@ nav button {
   opacity: 0;
   animation: celSparkBurst 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0.2s) forwards;
 }
-.cel-spark.s1 { top: 24px; left: 44px; color: #22c55e; --tx: -24px; --ty: -18px; --d: 0.22s; }
-.cel-spark.s2 { top: 18px; right: 44px; color: #8b5cf6; --tx: 26px; --ty: -20px; --d: 0.28s; }
-.cel-spark.s3 { top: 68px; left: 26px; color: #f59e0b; --tx: -30px; --ty: 4px; --d: 0.32s; width: 11px; height: 11px; }
-.cel-spark.s4 { top: 62px; right: 28px; color: #10b981; --tx: 30px; --ty: 6px; --d: 0.25s; width: 12px; height: 12px; }
+.cel-spark.s1 { top: 24px; left: 44px; color: var(--cel-a); --tx: -24px; --ty: -18px; --d: 0.22s; }
+.cel-spark.s2 { top: 18px; right: 44px; color: var(--main); --tx: 26px; --ty: -20px; --d: 0.28s; }
+.cel-spark.s3 { top: 68px; left: 26px; color: var(--warn); --tx: -30px; --ty: 4px; --d: 0.32s; width: 11px; height: 11px; }
+.cel-spark.s4 { top: 62px; right: 28px; color: var(--in); --tx: 30px; --ty: 6px; --d: 0.25s; width: 12px; height: 12px; }
 
 @keyframes celPortalPop {
   from { transform: scale(0.4); opacity: 0; }
@@ -2609,10 +2662,16 @@ nav button {
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
+#duitkuSuccessModal.cel-tone-in .cel-metric {
+  color: var(--in);
+}
+#duitkuSuccessModal.cel-tone-out .cel-metric {
+  color: var(--out);
+}
 .cel-metric-spark {
   width: 22px;
   height: 22px;
-  color: #22c55e;
+  color: var(--cel-a);
   display: inline-flex;
   flex-shrink: 0;
 }
@@ -2621,14 +2680,14 @@ nav button {
   display: inline-block;
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--card-subtle);
+  background: var(--card);
   border: 1px solid var(--line);
   font-size: 12px;
   font-weight: 600;
   color: var(--ink-secondary);
 }
 
-/* Tactile 3D-lip Continue Pill Button */
+/* Tactile Duitku Theme Primary Continue Pill Button */
 .cel-footer {
   width: 100%;
   max-width: 360px;
@@ -2638,36 +2697,54 @@ nav button {
   width: 100%;
   padding: 15px 24px;
   border-radius: 999px;
-  background: #27272a;
+  background: linear-gradient(135deg, var(--main), var(--main2));
   color: #ffffff;
   font-size: 15px;
   font-weight: 700;
-  border: 0;
-  box-shadow: 0 5px 0 #09090b, 0 10px 20px -6px rgba(9, 9, 11, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 0 var(--main2), var(--shadow-float);
   cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.15s ease;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
 }
 .cel-cta:hover {
-  background: #18181b;
+  filter: brightness(1.06);
   opacity: 1;
   transform: translateY(-1px);
-  box-shadow: 0 6px 0 #09090b, 0 12px 22px -6px rgba(9, 9, 11, 0.4);
+  box-shadow: 0 5px 0 var(--main2), var(--shadow-float);
 }
 .cel-cta:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px 0 #09090b;
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--main2);
 }
-:root[data-theme="dark"] .cel-cta {
-  background: #f8fafc;
-  color: #09090b;
-  box-shadow: 0 5px 0 #94a3b8, 0 10px 22px -6px rgba(0, 0, 0, 0.6);
+
+@media (min-width: 820px) {
+  #duitkuSuccessModal {
+    background: rgba(15, 23, 42, 0.56);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .cel-stage {
+    min-height: auto;
+    max-width: 440px;
+    background:
+      radial-gradient(circle at 50% 18%, color-mix(in srgb, var(--cel-a) 11%, transparent) 0%, transparent 58%),
+      var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    padding: 28px 32px 28px;
+    box-shadow: 0 28px 64px -12px rgba(15, 23, 42, 0.42);
+    gap: 14px;
+  }
+  .cel-sub {
+    background: var(--card-subtle);
+  }
 }
-:root[data-theme="dark"] .cel-cta:hover {
-  background: #ffffff;
-}
-:root[data-theme="dark"] .cel-cta:active {
-  transform: translateY(3px);
-  box-shadow: 0 2px 0 #94a3b8;
+
+@media (prefers-reduced-motion: reduce) {
+  .cel-copy {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 /* ====== MULTI-DEVICE RESPONSIVE SYSTEM (ALL SCREENS) ====== */
