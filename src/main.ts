@@ -1083,10 +1083,6 @@ function authSheetInnerHtml(): string {
         <button type="button" class="wl-btn-primary" onclick="setAuthStep('register')">Buat Akun Baru</button>
         <button type="button" class="wl-btn-secondary" onclick="setAuthStep('login')">Masuk ke Akun</button>
       </div>
-      <div class="wl-sheet-trust">
-        <span class="wl-trust-dot" aria-hidden="true"></span>
-        <span>Gratis · Sinkronisasi cloud aman</span>
-      </div>
     `;
   } else if (authSheetStep === 'login') {
     body = `
