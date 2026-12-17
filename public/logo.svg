@@ -1,28 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
   <defs>
-    <linearGradient id="dkBg" x1="8%" y1="6%" x2="92%" y2="94%">
-      <stop offset="0%" stop-color="#1e3a8a"/>
-      <stop offset="52%" stop-color="#2563eb"/>
-      <stop offset="100%" stop-color="#0ea5e9"/>
+    <linearGradient id="dkAppBg" x1="12%" y1="6%" x2="88%" y2="96%">
+      <stop offset="0%" stop-color="#818cf8"/>
+      <stop offset="48%" stop-color="#4f46e5"/>
+      <stop offset="100%" stop-color="#1d4ed8"/>
     </linearGradient>
-    <linearGradient id="dkGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+    <radialGradient id="dkTopGlow" cx="30%" cy="14%" r="65%">
       <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
-      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.06"/>
       <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
-    </linearGradient>
-    <linearGradient id="dkCard" x1="15%" y1="15%" x2="85%" y2="85%">
+    </radialGradient>
+    <linearGradient id="dkMascotFill" x1="25%" y1="15%" x2="75%" y2="95%">
       <stop offset="0%" stop-color="#ffffff"/>
-      <stop offset="100%" stop-color="#dbeafe"/>
-    </linearGradient>
-    <linearGradient id="dkSpark" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#6ee7b7"/>
-      <stop offset="100%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#e0e7ff"/>
     </linearGradient>
   </defs>
-  <rect width="120" height="120" rx="30" fill="url(#dkBg)"/>
-  <rect x="2" y="2" width="116" height="116" rx="28" fill="url(#dkGlass)" stroke="rgba(255,255,255,0.24)" stroke-width="2"/>
-  <path d="M36 31C36 28.8 37.8 27 40 27H58C77.3 27 91 39.8 91 60C91 80.2 77.3 93 58 93H40C37.8 93 36 91.2 36 89V31Z" fill="url(#dkCard)"/>
-  <path d="M51 43.5H57.5C67.4 43.5 74.5 50.2 74.5 60C74.5 69.8 67.4 76.5 57.5 76.5H51V43.5Z" fill="#1d4ed8"/>
-  <rect x="36" y="54" width="23" height="12" rx="6" fill="url(#dkSpark)"/>
-  <circle cx="88" cy="31" r="7.5" fill="url(#dkSpark)"/>
+
+  <!-- Luminous squircle backdrop -->
+  <rect width="120" height="120" rx="28" fill="url(#dkAppBg)"/>
+  <rect width="120" height="120" rx="28" fill="url(#dkTopGlow)"/>
+  <rect x="1.5" y="1.5" width="117" height="117" rx="26.5" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+
+  <!-- Bold iconic Duitku Blob Mascot silhouette with signature 2-peak tuft -->
+  <path d="M47 32 C46 21 55 18 60 27 C66 19 76 23 73 34 C90 38 97 53 97 71 C97 92 84 102 60 102 C36 102 23 92 23 71 C23 51 32 36 47 32 Z" fill="url(#dkMascotFill)"/>
+
+  <!-- Expressive bold negative-space eyes (with playful sparkle notch like reference) -->
+  <g fill="#312e81">
+    <ellipse cx="47" cy="68" rx="8.5" ry="12.5" transform="rotate(-6 47 68)"/>
+    <ellipse cx="73" cy="68" rx="8.5" ry="12.5" transform="rotate(6 73 68)"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="44" cy="63" r="3.4"/>
+    <circle cx="70" cy="63" r="3.4"/>
+  </g>
 </svg>
