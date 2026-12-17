@@ -3359,46 +3359,48 @@ function showSuccessCelebration(opts: { title: string; label: string; value: str
   }, 60);
 }
 
-// ====== ANIMATED CUSTOMIZABLE FLAT-VECTOR DUITKU MASCOT & PROFILE VIEW ======
+// ====== ANIMATED CUSTOMIZABLE FLAT-VECTOR BLOB MASCOT & PROFILE VIEW ======
 interface MascotConfig {
-  body: 'cobalt' | 'violet' | 'emerald' | 'amber' | 'coral' | 'snow';
-  outfit: 'shirt' | 'blazer' | 'hoodie' | 'vest' | 'plain';
-  hat: 'none' | 'headband' | 'grad' | 'crown' | 'beanie' | 'cap';
-  glasses: 'none' | 'thick' | 'round' | 'shades' | 'monocle';
+  body: 'cobalt' | 'violet' | 'emerald' | 'coral' | 'amber' | 'mint';
+  outfit: 'plain' | 'bowtie' | 'tie' | 'scarf' | 'bandana';
+  hat: 'none' | 'sprout' | 'crown' | 'headband' | 'beanie' | 'cap';
+  glasses: 'none' | 'round' | 'thick' | 'shades' | 'monocle';
   mood: 'happy' | 'laugh' | 'wink' | 'cool';
-  item: 'coin' | 'briefcase' | 'card' | 'magnifier' | 'none';
+  item: 'coin' | 'star' | 'card' | 'coffee' | 'none';
   bg: 'theme' | 'sky' | 'mint' | 'sunset';
   customized?: boolean;
 }
 
 const DEFAULT_MASCOT: MascotConfig = {
-  body: 'cobalt',
-  outfit: 'shirt',
+  body: 'violet',
+  outfit: 'plain',
   hat: 'none',
-  glasses: 'thick',
+  glasses: 'none',
   mood: 'happy',
-  item: 'coin',
+  item: 'star',
   bg: 'theme',
   customized: false
 };
 
-const MASCOT_KEY = 'duitku_mascot_v2';
+const MASCOT_KEY = 'duitku_mascot_v3';
 let profileStudioOpen = false;
 let mascotStudioTab: 'body' | 'outfit' | 'hat' | 'glasses' | 'mood' | 'item' | 'bg' = 'body';
 let mascotQuote = '';
 
-const MASCOT_PALETTES: Record<MascotConfig['body'], { label: string; main: string; dark: string; face: string; brow: string }> = {
-  cobalt:  { label: 'Biru',   main: '#1D84FF', dark: '#0B63D6', face: '#74B9FF', brow: '#0F2A5C' },
-  violet:  { label: 'Ungu',   main: '#7C4DFF', dark: '#5B2CE0', face: '#D1C4FF', brow: '#26145C' },
-  emerald: { label: 'Mint',   main: '#10B981', dark: '#04875E', face: '#A7F3D0', brow: '#064E3B' },
-  amber:   { label: 'Kuning', main: '#F59E0B', dark: '#D97706', face: '#FEF08A', brow: '#5C3106' },
-  coral:   { label: 'Koral',  main: '#F43F5E', dark: '#C81E42', face: '#FECDD3', brow: '#5C0B1F' },
-  snow:    { label: 'Putih',  main: '#F8FAFC', dark: '#CBD5E1', face: '#E2E8F0', brow: '#334155' }
+const MASCOT_PALETTES: Record<MascotConfig['body'], { label: string; main: string; dark: string; light: string; paw: string; cheek: string; brow: string }> = {
+  violet:  { label: 'Ungu',   main: '#7C4DFF', dark: '#5A2ED6', light: '#DDD6FE', paw: '#C4B5FD', cheek: '#F472B6', brow: '#2E1065' },
+  cobalt:  { label: 'Biru',   main: '#2563EB', dark: '#1D4ED8', light: '#DBEAFE', paw: '#93C5FD', cheek: '#FB7185', brow: '#1E3A8A' },
+  emerald: { label: 'Hijau',  main: '#10B981', dark: '#059669', light: '#D1FAE5', paw: '#6EE7B7', cheek: '#FB7185', brow: '#064E3B' },
+  coral:   { label: 'Koral',  main: '#FB7185', dark: '#E11D48', light: '#FFE4E6', paw: '#FECDD3', cheek: '#FDA4AF', brow: '#881337' },
+  amber:   { label: 'Kuning', main: '#F59E0B', dark: '#D97706', light: '#FEF3C7', paw: '#FDE68A', cheek: '#FB7185', brow: '#78350F' },
+  mint:    { label: 'Langit', main: '#0EA5E9', dark: '#0284C7', light: '#E0F2FE', paw: '#7DD3FC', cheek: '#FB7185', brow: '#0C4A6E' }
 };
 
 function getMascotConfig(): MascotConfig {
   const meta = CURRENT_USER?.user_metadata?.mascot;
-  if (meta && typeof meta === 'object' && meta.outfit) return { ...DEFAULT_MASCOT, ...meta };
+  if (meta && typeof meta === 'object' && meta.body && MASCOT_PALETTES[meta.body as MascotConfig['body']] && ['plain', 'bowtie', 'tie', 'scarf', 'bandana'].includes(meta.outfit)) {
+    return { ...DEFAULT_MASCOT, ...meta };
+  }
   try {
     const raw = localStorage.getItem(MASCOT_KEY);
     if (raw) return { ...DEFAULT_MASCOT, ...JSON.parse(raw) };
@@ -3417,257 +3419,239 @@ function saveMascotConfig(cfg: MascotConfig, syncCloud = false) {
 }
 
 function renderMascotSvg(cfg: MascotConfig, size = 156, _uid = 'ms'): string {
-  const pal = MASCOT_PALETTES[cfg.body] || MASCOT_PALETTES.cobalt;
+  const pal = MASCOT_PALETTES[cfg.body] || MASCOT_PALETTES.violet;
 
-  // Flat-vector Outfit over chibi torso (y: 118..154)
-  let outfitSvg = '';
-  if (cfg.outfit === 'shirt') {
-    outfitSvg = `
-      <g>
-        <path d="M62 117 H118 L124 151 C124 154 121 156 118 156 H62 C59 156 56 154 56 151 Z" fill="#F1F5F9"/>
-        <path d="M77 117 L90 127 L103 117 Z" fill="#CBD5E1"/>
-        <polygon points="86,125 94,125 96,144 90,150 84,144" fill="#EF4444"/>
-        <polygon points="85,121 95,121 93,126 87,126" fill="#DC2626"/>
-      </g>`;
-  } else if (cfg.outfit === 'blazer') {
-    outfitSvg = `
-      <g>
-        <path d="M61 117 H119 L125 152 C125 155 122 156 119 156 H61 C58 156 55 155 55 152 Z" fill="#EF4423"/>
-        <path d="M78 117 L90 131 L102 117 Z" fill="#0F172A"/>
-        <circle cx="90" cy="138" r="2.8" fill="#0F172A"/>
-        <circle cx="90" cy="147" r="2.8" fill="#0F172A"/>
-      </g>`;
-  } else if (cfg.outfit === 'hoodie') {
-    outfitSvg = `
-      <g>
-        <path d="M60 117 H120 L125 152 C125 155 122 156 119 156 H61 C58 156 55 155 55 152 Z" fill="#2563EB"/>
-        <path d="M74 117 Q90 129 106 117" fill="#1D4ED8"/>
-        <rect x="74" y="139" width="32" height="13" rx="6" fill="#1D4ED8"/>
-        <line x1="84" y1="124" x2="84" y2="134" stroke="#E2E8F0" stroke-width="2.5" stroke-linecap="round"/>
-        <line x1="96" y1="124" x2="96" y2="134" stroke="#E2E8F0" stroke-width="2.5" stroke-linecap="round"/>
-      </g>`;
-  } else if (cfg.outfit === 'vest') {
-    outfitSvg = `
-      <g>
-        <path d="M62 117 H118 L123 151 C123 154 120 156 117 156 H63 C60 156 57 154 57 151 Z" fill="#FFFFFF"/>
-        <path d="M62 117 H82 V156 H61 C58 156 57 154 57 151 Z" fill="#0EA5E9"/>
-        <path d="M98 117 H118 L123 151 C123 154 121 156 118 156 H98 Z" fill="#0EA5E9"/>
-        <rect x="59" y="149" width="62" height="7" rx="3" fill="#334155"/>
-        <rect x="85" y="149" width="10" height="7" rx="2" fill="#FBBF24"/>
-      </g>`;
-  } else {
-    outfitSvg = `<ellipse cx="90" cy="138" rx="22" ry="15" fill="${pal.face}"/>`;
-  }
-
-  // Expressive Eyes & Eyebrows (bold flat-vector style)
+  // Flat-vector expressive eyes (crisp sclera + deep navy pupil + specular dot)
   let eyesSvg = '';
   if (cfg.mood === 'laugh') {
     eyesSvg = `
       <g class="ms-eyes">
-        <path d="M65 86 Q73 76 81 86" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round" fill="none"/>
-        <path d="M99 86 Q107 76 115 86" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+        <path d="M64 94 Q72 82 80 94" stroke="#1E1B4B" stroke-width="5" stroke-linecap="round" fill="none"/>
+        <path d="M100 94 Q108 82 116 94" stroke="#1E1B4B" stroke-width="5" stroke-linecap="round" fill="none"/>
       </g>`;
   } else if (cfg.mood === 'wink') {
     eyesSvg = `
       <g class="ms-eyes">
-        <ellipse cx="73" cy="84" rx="10" ry="12" fill="#FFFFFF"/>
-        <ellipse cx="74" cy="84" rx="6.2" ry="8" fill="#0F172A"/>
-        <circle cx="76.5" cy="80.5" r="2.2" fill="#FFFFFF"/>
-        <path d="M99 85 Q107 76 115 85" stroke="#0F172A" stroke-width="4.5" stroke-linecap="round" fill="none"/>
+        <circle cx="72" cy="92" r="10.5" fill="#FFFFFF"/>
+        <circle cx="73.5" cy="92" r="6.8" fill="#1E1B4B"/>
+        <circle cx="76" cy="89" r="2.5" fill="#FFFFFF"/>
+        <path d="M100 93 Q108 83 116 93" stroke="#1E1B4B" stroke-width="5" stroke-linecap="round" fill="none"/>
       </g>`;
   } else if (cfg.mood === 'cool') {
     eyesSvg = `
       <g class="ms-eyes">
-        <ellipse cx="73" cy="85" rx="10" ry="11" fill="#FFFFFF"/>
-        <ellipse cx="74" cy="86" rx="6" ry="7" fill="#0F172A"/>
-        <circle cx="76.5" cy="83" r="2" fill="#FFFFFF"/>
-        <rect x="61" y="72" width="24" height="9" rx="4" fill="${pal.face}"/>
-        <ellipse cx="107" cy="85" rx="10" ry="11" fill="#FFFFFF"/>
-        <ellipse cx="106" cy="86" rx="6" ry="7" fill="#0F172A"/>
-        <circle cx="108.5" cy="83" r="2" fill="#FFFFFF"/>
-        <rect x="95" y="72" width="24" height="9" rx="4" fill="${pal.face}"/>
+        <circle cx="72" cy="93" r="10" fill="#FFFFFF"/>
+        <circle cx="73" cy="94" r="6.2" fill="#1E1B4B"/>
+        <circle cx="75.5" cy="91.5" r="2.2" fill="#FFFFFF"/>
+        <rect x="60" y="81" width="24" height="8" rx="4" fill="${pal.light}"/>
+        <circle cx="108" cy="93" r="10" fill="#FFFFFF"/>
+        <circle cx="107" cy="94" r="6.2" fill="#1E1B4B"/>
+        <circle cx="109.5" cy="91.5" r="2.2" fill="#FFFFFF"/>
+        <rect x="96" y="81" width="24" height="8" rx="4" fill="${pal.light}"/>
       </g>`;
   } else {
     eyesSvg = `
       <g class="ms-eyes">
-        <ellipse cx="73" cy="84" rx="10.5" ry="12.5" fill="#FFFFFF"/>
-        <ellipse cx="74" cy="84" rx="6.5" ry="8.2" fill="#0F172A"/>
-        <circle cx="76.5" cy="80.5" r="2.3" fill="#FFFFFF"/>
-        <ellipse cx="107" cy="84" rx="10.5" ry="12.5" fill="#FFFFFF"/>
-        <ellipse cx="106" cy="84" rx="6.5" ry="8.2" fill="#0F172A"/>
-        <circle cx="108.5" cy="80.5" r="2.3" fill="#FFFFFF"/>
+        <circle cx="72" cy="92" r="10.8" fill="#FFFFFF"/>
+        <circle cx="73.5" cy="92" r="7" fill="#1E1B4B"/>
+        <circle cx="76" cy="89" r="2.6" fill="#FFFFFF"/>
+        <circle cx="108" cy="92" r="10.8" fill="#FFFFFF"/>
+        <circle cx="106.5" cy="92" r="7" fill="#1E1B4B"/>
+        <circle cx="109" cy="89" r="2.6" fill="#FFFFFF"/>
       </g>`;
   }
 
-  // Thick Pill Eyebrows
+  // Thick flat pill eyebrows
   const browsSvg = cfg.mood === 'cool'
-    ? `<rect x="64" y="65" width="16" height="5.5" rx="2.75" fill="${pal.brow}" transform="rotate(-7 72 67)"/>
-       <rect x="100" y="65" width="16" height="5.5" rx="2.75" fill="${pal.brow}" transform="rotate(7 108 67)"/>`
-    : `<rect x="65" y="64" width="15" height="5.5" rx="2.75" fill="${pal.brow}"/>
-       <rect x="100" y="64" width="15" height="5.5" rx="2.75" fill="${pal.brow}"/>`;
+    ? `<rect x="64" y="75" width="15" height="4.8" rx="2.4" fill="${pal.brow}" transform="rotate(-8 72 77)"/>
+       <rect x="101" y="75" width="15" height="4.8" rx="2.4" fill="${pal.brow}" transform="rotate(8 108 77)"/>`
+    : `<rect x="65" y="74" width="14" height="4.8" rx="2.4" fill="${pal.brow}"/>
+       <rect x="101" y="74" width="14" height="4.8" rx="2.4" fill="${pal.brow}"/>`;
 
-  // Flat-vector Duck/Bird Beak
-  const beakSvg = `
-    <g>
-      <path d="M81 94 C81 86 99 86 99 94 C101 102 96 108 90 108 C84 108 79 102 81 94 Z" fill="#F59E0B"/>
-      <path d="M83 96 Q90 101 97 96" stroke="#B45309" stroke-width="2.6" stroke-linecap="round" fill="none"/>
-      <ellipse cx="90" cy="91" rx="4.5" ry="2.2" fill="#FDE047" opacity="0.7"/>
-    </g>`;
+  // Bold friendly flat-vector mouth
+  const mouthSvg = cfg.mood === 'laugh'
+    ? `<path d="M80 107 Q90 121 100 107 Z" fill="#FFFFFF" stroke="#1E1B4B" stroke-width="3.2" stroke-linejoin="round"/>`
+    : cfg.mood === 'cool'
+    ? `<path d="M83 111 Q91 114 99 108" stroke="#1E1B4B" stroke-width="4" stroke-linecap="round" fill="none"/>`
+    : `<path d="M81 108 Q90 117 99 108" stroke="#1E1B4B" stroke-width="4.2" stroke-linecap="round" fill="none"/>`;
+
+  // Flat-vector Neck / Body Accessories (fits blob silhouette cleanly)
+  let outfitSvg = '';
+  if (cfg.outfit === 'bowtie') {
+    outfitSvg = `
+      <g transform="translate(90, 130)">
+        <path d="M-2 -2 L-18 -10 C-21 -11 -23 -8 -23 -4 V4 C-23 8 -21 11 -18 10 L-2 2 Z" fill="#F43F5E"/>
+        <path d="M2 -2 L18 -10 C21 -11 23 -8 23 -4 V4 C23 8 21 11 18 10 L2 2 Z" fill="#F43F5E"/>
+        <circle cx="0" cy="0" r="6" fill="#E11D48"/>
+      </g>`;
+  } else if (cfg.outfit === 'tie') {
+    outfitSvg = `
+      <g transform="translate(90, 126)">
+        <polygon points="-6,0 6,0 4,6 -4,6" fill="#DC2626"/>
+        <polygon points="-4,5 4,5 7,20 0,26 -7,20" fill="#EF4444"/>
+      </g>`;
+  } else if (cfg.outfit === 'scarf') {
+    outfitSvg = `
+      <g>
+        <path d="M47 124 Q90 138 133 124 L131 136 Q90 150 49 136 Z" fill="#F43F5E"/>
+        <rect x="103" y="129" width="14" height="24" rx="6" fill="#E11D48"/>
+        <line x1="106" y1="146" x2="114" y2="146" stroke="#FECDD3" stroke-width="2.5" stroke-linecap="round"/>
+      </g>`;
+  } else if (cfg.outfit === 'bandana') {
+    outfitSvg = `
+      <g>
+        <path d="M52 124 Q90 134 128 124 L90 152 Z" fill="#0EA5E9"/>
+        <path d="M52 124 Q90 134 128 124" stroke="#0284C7" stroke-width="4" stroke-linecap="round" fill="none"/>
+        <circle cx="90" cy="138" r="3" fill="#E0F2FE"/>
+      </g>`;
+  }
 
   // Flat-vector Glasses
   let glassesSvg = '';
-  if (cfg.glasses === 'thick') {
+  if (cfg.glasses === 'round') {
     glassesSvg = `
       <g>
-        <rect x="56" y="71" width="32" height="25" rx="8" fill="rgba(255,255,255,0.16)" stroke="#0F172A" stroke-width="4.2"/>
-        <rect x="92" y="71" width="32" height="25" rx="8" fill="rgba(255,255,255,0.16)" stroke="#0F172A" stroke-width="4.2"/>
-        <path d="M88 80 H92" stroke="#0F172A" stroke-width="4.2"/>
+        <circle cx="72" cy="92" r="14" fill="rgba(255,255,255,0.18)" stroke="#1E1B4B" stroke-width="3.6"/>
+        <circle cx="108" cy="92" r="14" fill="rgba(255,255,255,0.18)" stroke="#1E1B4B" stroke-width="3.6"/>
+        <path d="M86 92 H94" stroke="#1E1B4B" stroke-width="3.6"/>
       </g>`;
-  } else if (cfg.glasses === 'round') {
+  } else if (cfg.glasses === 'thick') {
     glassesSvg = `
       <g>
-        <circle cx="73" cy="84" r="14.5" fill="rgba(255,255,255,0.16)" stroke="#1E293B" stroke-width="3.6"/>
-        <circle cx="107" cy="84" r="14.5" fill="rgba(255,255,255,0.16)" stroke="#1E293B" stroke-width="3.6"/>
-        <path d="M87.5 84 H92.5" stroke="#1E293B" stroke-width="3.6"/>
+        <rect x="56" y="79" width="31" height="24" rx="8" fill="rgba(255,255,255,0.16)" stroke="#1E1B4B" stroke-width="4"/>
+        <rect x="93" y="79" width="31" height="24" rx="8" fill="rgba(255,255,255,0.16)" stroke="#1E1B4B" stroke-width="4"/>
+        <path d="M87 89 H93" stroke="#1E1B4B" stroke-width="4"/>
       </g>`;
   } else if (cfg.glasses === 'shades') {
     glassesSvg = `
       <g>
-        <rect x="56" y="72" width="32" height="22" rx="7" fill="#0F172A"/>
-        <rect x="92" y="72" width="32" height="22" rx="7" fill="#0F172A"/>
-        <path d="M88 80 H92" stroke="#0F172A" stroke-width="4"/>
-        <path d="M62 77 L70 89 M98 77 L106 89" stroke="rgba(255,255,255,0.3)" stroke-width="3" stroke-linecap="round"/>
+        <rect x="56" y="80" width="31" height="22" rx="8" fill="#1E1B4B"/>
+        <rect x="93" y="80" width="31" height="22" rx="8" fill="#1E1B4B"/>
+        <path d="M87 88 H93" stroke="#1E1B4B" stroke-width="4"/>
+        <path d="M62 85 L69 96 M99 85 L106 96" stroke="rgba(255,255,255,0.3)" stroke-width="2.8" stroke-linecap="round"/>
       </g>`;
   } else if (cfg.glasses === 'monocle') {
     glassesSvg = `
       <g>
-        <circle cx="107" cy="84" r="14.5" fill="rgba(255,255,255,0.18)" stroke="#F59E0B" stroke-width="3.5"/>
-        <path d="M121 88 Q126 108 119 124" stroke="#F59E0B" stroke-width="2.4" stroke-dasharray="3 2.5" fill="none"/>
+        <circle cx="108" cy="92" r="14" fill="rgba(255,255,255,0.2)" stroke="#F59E0B" stroke-width="3.5"/>
+        <path d="M122 96 Q128 114 121 130" stroke="#F59E0B" stroke-width="2.4" stroke-dasharray="3 2.5" fill="none"/>
       </g>`;
   }
 
-  // Flat-vector Headwear
+  // Top Hair Tuft (shown when no hat covers top) or Hat
   let hatSvg = '';
-  if (cfg.hat === 'headband') {
+  if (cfg.hat === 'none') {
+    hatSvg = `<path d="M78 46 C77 32 88 26 93 38 C98 28 110 34 106 47 Z" fill="${pal.main}"/>`;
+  } else if (cfg.hat === 'sprout') {
     hatSvg = `
       <g>
-        <path d="M51 64 Q90 54 129 64 L127 74 Q90 65 53 74 Z" fill="#2563EB"/>
-        <text x="90" y="68.5" text-anchor="middle" font-size="11" font-weight="800" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif">D</text>
-      </g>`;
-  } else if (cfg.hat === 'grad') {
-    hatSvg = `
-      <g>
-        <polygon points="90,22 132,37 90,50 48,37" fill="#1E293B"/>
-        <path d="M68 43 V56 Q90 62 112 56 V43 Z" fill="#0F172A"/>
-        <path d="M56 39 V58" stroke="#F59E0B" stroke-width="3" stroke-linecap="round"/>
-        <circle cx="56" cy="60" r="4" fill="#FBBF24"/>
+        <path d="M90 48 Q90 34 90 28" stroke="#059669" stroke-width="4.2" stroke-linecap="round"/>
+        <path d="M90 35 C74 33 70 19 82 17 C90 16 91 26 90 35 Z" fill="#34D399"/>
+        <path d="M90 32 C106 30 112 17 100 14 C92 13 90 23 90 32 Z" fill="#10B981"/>
       </g>`;
   } else if (cfg.hat === 'crown') {
     hatSvg = `
       <g>
-        <path d="M66 50 L69 27 L82 38 L90 21 L98 38 L111 27 L114 50 Z" fill="#FBBF24"/>
+        <path d="M66 50 L69 26 L82 38 L90 20 L98 38 L111 26 L114 50 Z" fill="#FBBF24"/>
         <rect x="66" y="45" width="48" height="6" rx="3" fill="#D97706"/>
         <circle cx="90" cy="40" r="3.2" fill="#EF4444"/>
+      </g>`;
+  } else if (cfg.hat === 'headband') {
+    hatSvg = `
+      <g>
+        <path d="M78 46 C77 32 88 26 93 38 C98 28 110 34 106 47 Z" fill="${pal.main}"/>
+        <path d="M51 64 Q90 54 129 64 L127 74 Q90 65 53 74 Z" fill="#2563EB"/>
+        <text x="90" y="68.5" text-anchor="middle" font-size="10.5" font-weight="800" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif">D</text>
       </g>`;
   } else if (cfg.hat === 'beanie') {
     hatSvg = `
       <g>
-        <circle cx="90" cy="24" r="7.5" fill="#F43F5E"/>
-        <path d="M54 57 C54 32 70 26 90 26 C110 26 126 32 126 57 Z" fill="#E11D48"/>
-        <rect x="50" y="49" width="80" height="12" rx="6" fill="#BE123C"/>
+        <circle cx="90" cy="23" r="7.5" fill="#F43F5E"/>
+        <path d="M53 58 C53 32 70 25 90 25 C110 25 127 32 127 58 Z" fill="#E11D48"/>
+        <rect x="49" y="49" width="82" height="12" rx="6" fill="#BE123C"/>
       </g>`;
   } else if (cfg.hat === 'cap') {
     hatSvg = `
       <g>
-        <path d="M54 56 C54 34 70 26 90 26 C110 26 125 35 125 56 Z" fill="#0F172A"/>
-        <path d="M50 54 Q92 48 136 58 Q128 65 96 61 Q64 60 50 54 Z" fill="#1E293B"/>
+        <path d="M53 56 C53 34 70 26 90 26 C110 26 126 35 126 56 Z" fill="#0F172A"/>
+        <path d="M49 54 Q92 48 137 58 Q129 65 96 61 Q64 60 49 54 Z" fill="#1E293B"/>
         <circle cx="90" cy="26" r="4" fill="#38BDF8"/>
       </g>`;
   }
 
-  // Held Item (attached to waving right wing)
+  // Held / Floating Item beside waving paw
   let itemSvg = '';
-  if (cfg.item === 'coin') {
+  if (cfg.item === 'star') {
     itemSvg = `
-      <g transform="translate(132, 114)">
-        <circle cx="14" cy="14" r="14" fill="#FBBF24"/>
-        <circle cx="14" cy="14" r="10.5" fill="#F59E0B"/>
-        <text x="14" y="18" text-anchor="middle" font-size="10.5" font-weight="800" fill="#FEF3C7" font-family="Plus Jakarta Sans, sans-serif">Rp</text>
+      <g transform="translate(136, 76)">
+        <polygon points="14,2 17.5,10 26,11 19.5,17 21.2,25.5 14,21 6.8,25.5 8.5,17 2,11 10.5,10" fill="#FBBF24"/>
       </g>`;
-  } else if (cfg.item === 'briefcase') {
+  } else if (cfg.item === 'coin') {
     itemSvg = `
-      <g transform="translate(128, 124)">
-        <path d="M10 4 V1 C10 0 11 0 12 0 H20 C21 0 22 0 22 1 V4" stroke="#78350F" stroke-width="2.6" fill="none"/>
-        <rect x="0" y="4" width="32" height="22" rx="5" fill="#92400E"/>
-        <rect x="0" y="4" width="32" height="10" rx="4" fill="#B45309"/>
-        <rect x="13" y="12" width="6" height="5" rx="1.5" fill="#FBBF24"/>
+      <g transform="translate(134, 96)">
+        <circle cx="14" cy="14" r="14" fill="#FBBF24"/>
+        <circle cx="14" cy="14" r="10.2" fill="#F59E0B"/>
+        <text x="14" y="18" text-anchor="middle" font-size="10.5" font-weight="800" fill="#FEF3C7" font-family="Plus Jakarta Sans, sans-serif">Rp</text>
       </g>`;
   } else if (cfg.item === 'card') {
     itemSvg = `
-      <g transform="translate(128, 118) rotate(-10)">
-        <rect x="0" y="0" width="34" height="22" rx="5" fill="#1E3A8A"/>
-        <rect x="5" y="6" width="8" height="6" rx="1.5" fill="#FBBF24"/>
-        <circle cx="26" cy="15" r="3" fill="#34D399"/>
+      <g transform="translate(130, 102) rotate(-10)">
+        <rect x="0" y="0" width="33" height="21" rx="5" fill="#1E3A8A"/>
+        <rect x="5" y="6" width="8" height="5.5" rx="1.5" fill="#FBBF24"/>
+        <circle cx="25" cy="14.5" r="2.8" fill="#34D399"/>
       </g>`;
-  } else if (cfg.item === 'magnifier') {
+  } else if (cfg.item === 'coffee') {
     itemSvg = `
-      <g transform="translate(128, 102)">
-        <line x1="12" y1="22" x2="6" y2="36" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
-        <circle cx="18" cy="13" r="12" fill="#BAE6FD" stroke="#1E293B" stroke-width="3.6"/>
-        <path d="M13 8 Q18 5 22 8" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+      <g transform="translate(136, 98)">
+        <path d="M4 8 H22 L19 27 H7 Z" fill="#F8FAFC"/>
+        <rect x="2" y="4" width="22" height="5" rx="2.5" fill="#334155"/>
+        <rect x="5.5" y="13" width="15" height="8" rx="1.5" fill="#D97706"/>
       </g>`;
   }
 
-  return `<svg class="ms-svg" width="${size}" height="${size}" viewBox="0 0 180 184" fill="none" aria-hidden="true">
-    <!-- Ground shadow -->
-    <ellipse class="ms-shadow" cx="90" cy="174" rx="38" ry="6.5" fill="rgba(15,23,42,0.16)"/>
+  return `<svg class="ms-svg" width="${size}" height="${size}" viewBox="0 0 180 180" fill="none" aria-hidden="true">
+    <!-- Flat ground shadow -->
+    <ellipse class="ms-shadow" cx="90" cy="168" rx="44" ry="7" fill="rgba(15,23,42,0.14)"/>
 
     <g class="ms-body-group">
-      <!-- Tail feathers peeking behind -->
-      <path class="ms-tail" d="M62 146 L42 152 L48 161 L64 156 Z" fill="${pal.dark}"/>
+      <!-- Cute stubby little flat-vector feet tucked under blob -->
+      <rect x="60" y="148" width="22" height="15" rx="7.5" fill="${pal.paw}"/>
+      <path d="M68 153 V158 M74 153 V158" stroke="${pal.main}" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
+      <rect x="98" y="148" width="22" height="15" rx="7.5" fill="${pal.paw}"/>
+      <path d="M106 153 V158 M112 153 V158" stroke="${pal.main}" stroke-width="2.2" stroke-linecap="round" opacity="0.45"/>
 
-      <!-- Chunky flat-vector feet -->
-      <g>
-        <rect x="75" y="154" width="8" height="12" rx="3" fill="#F59E0B"/>
-        <path d="M67 166 C67 162 85 162 85 166 C85 171 67 171 67 166 Z" fill="#F59E0B"/>
-        <path d="M72 164 V169 M78 164 V169" stroke="#D97706" stroke-width="2" stroke-linecap="round"/>
+      <!-- Left Stubby Paw -->
+      <path class="ms-wing-left" d="M42 114 C27 118 25 133 37 136 C45 138 51 130 51 122 Z" fill="${pal.paw}"/>
 
-        <rect x="97" y="154" width="8" height="12" rx="3" fill="#F59E0B"/>
-        <path d="M95 166 C95 162 113 162 113 166 C113 171 95 171 95 166 Z" fill="#F59E0B"/>
-        <path d="M102 164 V169 M108 164 V169" stroke="#D97706" stroke-width="2" stroke-linecap="round"/>
-      </g>
-
-      <!-- Left Wing -->
-      <path class="ms-wing-left" d="M58 122 C42 128 38 142 48 146 C55 149 62 142 63 135 Z" fill="${pal.main}"/>
-
-      <!-- Right Waving Wing + Held Item -->
+      <!-- Right Waving Paw + Item -->
       <g class="ms-arm-right">
-        <path d="M122 122 C138 126 144 140 134 146 C127 150 119 143 118 135 Z" fill="${pal.main}"/>
+        <path d="M138 112 C153 106 156 122 144 128 C136 132 130 124 130 118 Z" fill="${pal.paw}"/>
         ${itemSvg}
       </g>
 
-      <!-- Lower Body Base -->
-      <ellipse cx="90" cy="138" rx="32" ry="22" fill="${pal.main}"/>
+      <!-- Main Flat-Vector Plump Blob Silhouette -->
+      <path d="M90 42 C126 42 143 66 143 105 C143 141 124 158 90 158 C56 158 37 141 37 105 C37 66 54 42 90 42 Z" fill="${pal.main}"/>
+
+      <!-- Clean Flat Crescent Bottom Shadow (classic flat-vector depth, zero gradient) -->
+      <path d="M39 116 C44 144 62 158 90 158 C118 158 136 144 141 116 C133 136 116 147 90 147 C64 147 47 136 39 116 Z" fill="${pal.dark}"/>
+
+      <!-- Soft Flat Lighter Face / Belly Mask (like Raena flat-vector style) -->
+      <path d="M90 66 C113 66 125 80 125 103 C125 124 111 134 90 134 C69 134 55 124 55 103 C55 80 67 66 90 66 Z" fill="${pal.light}"/>
+
+      <!-- Tiny crisp flat highlight pill -->
+      <rect x="52" y="56" width="12" height="5" rx="2.5" fill="#FFFFFF" opacity="0.32" transform="rotate(-28 58 58)"/>
+
+      <!-- Rosy flat cheeks -->
+      <ellipse cx="62" cy="106" rx="6.5" ry="3.8" fill="${pal.cheek}" opacity="0.55"/>
+      <ellipse cx="118" cy="106" rx="6.5" ry="3.8" fill="${pal.cheek}" opacity="0.55"/>
+
+      <!-- Face, Outfit & Accessories -->
+      ${browsSvg}
+      ${eyesSvg}
+      ${mouthSvg}
       ${outfitSvg}
-
-      <!-- Chibi Head + Signature Feather Crest -->
-      <g class="ms-head">
-        <path d="M84 44 C82 32 91 27 94 37 C97 30 105 33 102 44 Z" fill="${pal.main}"/>
-        <circle cx="90" cy="84" r="41" fill="${pal.main}"/>
-        <!-- Subtle lower cheek shadow for crisp vector depth -->
-        <path d="M51 94 C55 114 71 125 90 125 C109 125 125 114 129 94 C122 108 107 117 90 117 C73 117 58 108 51 94 Z" fill="${pal.dark}" opacity="0.24"/>
-
-        <!-- Lighter Flat Face Mask (two connected oval patches like reference) -->
-        <ellipse cx="73" cy="86" rx="17" ry="19" fill="${pal.face}"/>
-        <ellipse cx="107" cy="86" rx="17" ry="19" fill="${pal.face}"/>
-        <ellipse cx="90" cy="96" rx="22" ry="15" fill="${pal.face}"/>
-
-        ${browsSvg}
-        ${eyesSvg}
-        ${beakSvg}
-        ${glassesSvg}
-        ${hatSvg}
-      </g>
+      ${glassesSvg}
+      ${hatSvg}
     </g>
   </svg>`;
 }
@@ -3737,19 +3721,19 @@ function mascotStudioHtml(cfg: MascotConfig): string {
         <span>${p.label}</span>
       </button>`).join('');
   } else if (mascotStudioTab === 'outfit') {
-    const list: Array<[MascotConfig['outfit'], string]> = [['shirt', 'Kemeja Dasi'], ['blazer', 'Blazer'], ['hoodie', 'Hoodie'], ['vest', 'Rompi'], ['plain', 'Polos']];
+    const list: Array<[MascotConfig['outfit'], string]> = [['plain', 'Polos'], ['bowtie', 'Dasi Kupu'], ['tie', 'Dasi'], ['scarf', 'Syal'], ['bandana', 'Bandana']];
     optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.outfit === k ? 'on' : ''}" onclick="setMascotOpt('outfit','${k}')">${l}</button>`).join('');
   } else if (mascotStudioTab === 'hat') {
-    const list: Array<[MascotConfig['hat'], string]> = [['none', 'Polos'], ['headband', 'Ikat Kepala'], ['grad', 'Wisuda'], ['crown', 'Mahkota'], ['beanie', 'Kupluk'], ['cap', 'Topi']];
+    const list: Array<[MascotConfig['hat'], string]> = [['none', 'Jambul'], ['sprout', 'Tunas'], ['crown', 'Mahkota'], ['headband', 'Ikat Kepala'], ['beanie', 'Kupluk'], ['cap', 'Topi']];
     optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.hat === k ? 'on' : ''}" onclick="setMascotOpt('hat','${k}')">${l}</button>`).join('');
   } else if (mascotStudioTab === 'glasses') {
-    const list: Array<[MascotConfig['glasses'], string]> = [['none', 'Polos'], ['thick', 'Tebal'], ['round', 'Bulat'], ['shades', 'Hitam'], ['monocle', 'Monokel']];
+    const list: Array<[MascotConfig['glasses'], string]> = [['none', 'Polos'], ['round', 'Bulat'], ['thick', 'Tebal'], ['shades', 'Hitam'], ['monocle', 'Monokel']];
     optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.glasses === k ? 'on' : ''}" onclick="setMascotOpt('glasses','${k}')">${l}</button>`).join('');
   } else if (mascotStudioTab === 'mood') {
     const list: Array<[MascotConfig['mood'], string]> = [['happy', 'Ceria'], ['laugh', 'Ketawa'], ['wink', 'Kedip'], ['cool', 'Santai']];
     optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.mood === k ? 'on' : ''}" onclick="setMascotOpt('mood','${k}')">${l}</button>`).join('');
   } else if (mascotStudioTab === 'item') {
-    const list: Array<[MascotConfig['item'], string]> = [['coin', 'Koin Rp'], ['briefcase', 'Tas Kerja'], ['card', 'Kartu'], ['magnifier', 'Kaca'], ['none', 'Polos']];
+    const list: Array<[MascotConfig['item'], string]> = [['star', 'Bintang'], ['coin', 'Koin Rp'], ['card', 'Kartu'], ['coffee', 'Kopi'], ['none', 'Polos']];
     optionsHtml = list.map(([k, l]) => `<button type="button" class="ms-opt ${cfg.item === k ? 'on' : ''}" onclick="setMascotOpt('item','${k}')">${l}</button>`).join('');
   } else {
     const list: Array<[MascotConfig['bg'], string]> = [['theme', 'Ikut Tema'], ['sky', 'Langit'], ['mint', 'Aurora'], ['sunset', 'Senja']];
@@ -3939,12 +3923,12 @@ function setMascotOpt(key: keyof MascotConfig, val: string) {
 function randomizeMascot() {
   const pick = <T,>(arr: T[]): T => arr[Math.floor(Math.random() * arr.length)];
   const cfg: MascotConfig = {
-    body: pick(['cobalt', 'violet', 'emerald', 'amber', 'coral', 'snow']),
-    outfit: pick(['shirt', 'blazer', 'hoodie', 'vest', 'plain']),
-    hat: pick(['none', 'headband', 'grad', 'crown', 'beanie', 'cap']),
-    glasses: pick(['none', 'thick', 'round', 'shades', 'monocle']),
+    body: pick(['violet', 'cobalt', 'emerald', 'coral', 'amber', 'mint']),
+    outfit: pick(['plain', 'bowtie', 'tie', 'scarf', 'bandana']),
+    hat: pick(['none', 'sprout', 'crown', 'headband', 'beanie', 'cap']),
+    glasses: pick(['none', 'round', 'thick', 'shades', 'monocle']),
     mood: pick(['happy', 'laugh', 'wink', 'cool']),
-    item: pick(['coin', 'briefcase', 'card', 'magnifier', 'none']),
+    item: pick(['star', 'coin', 'card', 'coffee', 'none']),
     bg: pick(['theme', 'sky', 'mint', 'sunset']),
     customized: true
   };
