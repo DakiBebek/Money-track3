@@ -1481,6 +1481,21 @@ nav button.fab:active {
   animation: slideUp 0.26s cubic-bezier(0.16, 1, 0.3, 1);
   max-height: 90vh;
   overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+.sheet::-webkit-scrollbar,
+#duitkuProfileModal::-webkit-scrollbar {
+  width: 6px;
+}
+.sheet::-webkit-scrollbar-track,
+#duitkuProfileModal::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sheet::-webkit-scrollbar-thumb,
+#duitkuProfileModal::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 999px;
 }
 .sheet-handle {
   width: 40px;
@@ -3261,6 +3276,8 @@ nav button {
   background: var(--bg);
   overflow-y: auto;
   overflow-x: clip;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
   animation: pfFadeIn 0.24s ease-out forwards;
 }
 #duitkuProfileModal.pf-exit {

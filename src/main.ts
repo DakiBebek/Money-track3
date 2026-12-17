@@ -899,7 +899,7 @@ function themeSheetHtml() {
       <h3>${isAuth ? 'Pengaturan Duitku' : 'Tampilan & Tema'}</h3>
       ${isAuth ? `<div class="segTabs">
         <button class="${activeTab === 'tema' ? 'on' : ''}" onclick="setSettingsTab('tema')">Tampilan & Tema</button>
-        <button class="${activeTab === 'akun' ? 'on' : ''}" onclick="setSettingsTab('akun')">Profil & Akun</button>
+        <button class="${activeTab === 'akun' ? 'on' : ''}" onclick="setSettingsTab('akun')">Akun & Keamanan</button>
       </div>` : ''}
       ${activeTab === 'tema' ? themeListHtml() : accountHtml()}
       <button style="width:100%;margin-top:14px;background:var(--card-subtle);color:var(--ink)" onclick="toggleThemeSheet(false)">Tutup</button>
@@ -1727,11 +1727,11 @@ function home() {
   return `<div class="wrap" style="padding-top: 16px">
     <!-- Top Bar -->
     <div class="top-nav">
-      <div class="top-user" onclick="openProfileView()" style="cursor:pointer" title="Buka Profil & Maskot">
+      <div class="top-user" onclick="openProfileView()" style="cursor:pointer" title="Buka Halaman Profil & Maskot">
         ${userAvatarBtn(38)}
         <div>
           <span class="top-greeting">Selamat Datang</span>
-          <b class="top-username">${esc(username)}</b>
+          <b class="top-username">${esc(username)} <span style="opacity:0.55;font-weight:600">›</span></b>
         </div>
       </div>
       <div class="top-actions">
