@@ -2859,3 +2859,415 @@ nav button {
     padding: 12px;
   }
 }
+
+/* ====== WELCOME ONBOARDING & AUTH SHEET ====== */
+.wl-page {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background:
+    radial-gradient(circle at 18% 16%, color-mix(in srgb, var(--main) 16%, transparent) 0%, transparent 52%),
+    radial-gradient(circle at 84% 28%, color-mix(in srgb, var(--in) 13%, transparent) 0%, transparent 48%),
+    var(--bg);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: clip;
+  padding: max(16px, env(safe-area-inset-top, 16px)) 20px max(24px, env(safe-area-inset-bottom, 20px));
+}
+.wl-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 5;
+}
+.wl-stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding-top: 8px;
+}
+
+/* Orbital Fintech Centerpiece */
+.wl-orbit-wrap {
+  position: relative;
+  width: min(320px, 84vw);
+  height: min(320px, 84vw);
+  margin: auto 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+.wl-page.is-sheet-open .wl-orbit-wrap {
+  transform: translateY(-48px) scale(0.9);
+  opacity: 0.72;
+}
+.wl-ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--main) 18%, var(--line));
+  pointer-events: none;
+}
+.wl-ring-1 {
+  width: 100%;
+  height: 100%;
+  opacity: 0.55;
+  animation: wlPulseRing 5.5s ease-in-out infinite;
+}
+.wl-ring-2 {
+  width: 72%;
+  height: 72%;
+  opacity: 0.75;
+  animation: wlPulseRing 5.5s ease-in-out 0.9s infinite;
+}
+.wl-ring-3 {
+  width: 44%;
+  height: 44%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--main) 14%, transparent) 0%, transparent 72%);
+}
+.wl-core-glow {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--main) 34%, transparent) 0%, transparent 70%);
+  filter: blur(12px);
+  pointer-events: none;
+}
+.wl-core-logo {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 22px;
+  filter: drop-shadow(0 14px 28px color-mix(in srgb, var(--main) 38%, transparent));
+  animation: wlFloat 4.2s ease-in-out infinite;
+}
+
+/* Floating Frosted-Glass Finance Nodes */
+.wl-node {
+  position: absolute;
+  z-index: 4;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid color-mix(in srgb, var(--line-strong) 70%, rgba(255, 255, 255, 0.35));
+  box-shadow: var(--shadow-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--main);
+  animation: wlFloat 4.6s ease-in-out var(--wd, 0s) infinite;
+}
+.wl-node-pill {
+  width: auto;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--in);
+  background: color-mix(in srgb, var(--in-bg) 82%, var(--card));
+  border-color: color-mix(in srgb, var(--in) 30%, transparent);
+}
+.wl-node.n1 { top: 8%; left: 14%; color: var(--main); --wd: 0.1s; transform: rotate(-7deg); }
+.wl-node.n2 { top: 12%; right: 8%; --wd: 0.9s; }
+.wl-node.n3 { top: 46%; right: -2%; color: #0ea5e9; --wd: 1.5s; }
+.wl-node.n4 { bottom: 10%; right: 14%; color: var(--warn); --wd: 0.5s; transform: rotate(6deg); }
+.wl-node.n5 { bottom: 12%; left: 12%; color: var(--in); --wd: 1.2s; }
+.wl-node.n6 { top: 48%; left: -2%; color: var(--main2); --wd: 1.9s; }
+
+@keyframes wlFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes wlPulseRing {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+/* Bottom Hero Copy & Primary Pill CTA */
+.wl-bottom {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 4px 4px;
+  transition: opacity 0.22s ease, transform 0.28s ease;
+}
+.wl-page.is-sheet-open .wl-bottom {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+}
+.wl-brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.wl-brand-name {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--ink-secondary);
+}
+.wl-headline {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin: 0 0 24px;
+  padding: 0;
+  font-size: clamp(28px, 7vw, 34px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+}
+.wl-headline-accent {
+  color: var(--main);
+}
+.wl-start-btn {
+  width: 100%;
+  padding: 15px 24px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--main), var(--main2));
+  color: #ffffff;
+  font-size: 15.5px;
+  font-weight: 700;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 4px 0 var(--main2), var(--shadow-float);
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.15s ease;
+}
+.wl-start-btn:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: 0 5px 0 var(--main2), var(--shadow-float);
+}
+.wl-start-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--main2);
+}
+
+/* Screen 2: Elevated Duitku Auth Bottom Sheet / Desktop Modal */
+.wl-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(9, 13, 22, 0.44);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 12px max(14px, env(safe-area-inset-bottom, 14px));
+  animation: wlFadeIn 0.2s ease-out forwards;
+}
+.wl-sheet-backdrop.wl-exit {
+  animation: wlFadeOut 0.18s ease-in forwards;
+}
+.wl-sheet {
+  width: 100%;
+  max-width: 440px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  padding: 20px 22px 24px;
+  box-shadow: 0 24px 64px -12px rgba(9, 13, 22, 0.45);
+  animation: wlSheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.wl-sheet-backdrop.wl-exit .wl-sheet {
+  animation: wlSheetDown 0.18s ease-in forwards;
+}
+@keyframes wlFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes wlFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes wlSheetUp {
+  from { opacity: 0; transform: translateY(36px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes wlSheetDown {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(28px) scale(0.98); }
+}
+
+.wl-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.wl-sheet-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--card-subtle);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wl-sheet-icon-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  background: var(--card-subtle);
+  color: var(--ink-secondary);
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: none;
+}
+.wl-sheet-icon-btn:hover {
+  background: var(--card-hover);
+  color: var(--ink);
+  transform: none;
+}
+
+.wl-sheet-title {
+  display: block;
+  margin: 0 0 6px;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+  text-align: left;
+}
+.wl-sheet-sub {
+  margin: 0 0 20px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--mute);
+  text-align: left;
+}
+.wl-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.wl-btn-primary {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, var(--main), var(--main2));
+  color: #ffffff;
+  font-size: 14.5px;
+  font-weight: 700;
+  border: 0;
+  box-shadow: var(--shadow-float);
+  cursor: pointer;
+}
+.wl-btn-secondary {
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--card-subtle);
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 700;
+  border: 1px solid var(--line);
+  box-shadow: none;
+  cursor: pointer;
+}
+.wl-btn-secondary:hover {
+  background: var(--card-hover);
+  border-color: var(--line-strong);
+}
+.wl-sheet-trust {
+  margin-top: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.wl-trust-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--in);
+}
+
+.wl-form {
+  display: flex;
+  flex-direction: column;
+}
+.wl-form-links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.wl-link-btn {
+  background: transparent;
+  border: 0;
+  padding: 4px 2px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+  box-shadow: none;
+  cursor: pointer;
+}
+.wl-link-btn:hover {
+  color: var(--main);
+  transform: none;
+}
+.wl-link-btn b {
+  color: var(--main);
+}
+
+@media (min-width: 820px) {
+  .wl-orbit-wrap {
+    width: 340px;
+    height: 340px;
+  }
+  .wl-sheet-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+  .wl-page.is-sheet-open .wl-orbit-wrap {
+    transform: scale(0.95);
+    opacity: 0.45;
+  }
+}
+
+@media (max-height: 640px) {
+  .wl-orbit-wrap {
+    width: 240px;
+    height: 240px;
+  }
+  .wl-node {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+  .wl-headline {
+    font-size: 24px;
+    margin-bottom: 16px;
+  }
+}

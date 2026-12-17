@@ -989,49 +989,227 @@ async function runRecurring() {
 }
 
 let showForgot = false, showRecovery = false;
-function toggleForgot(v: boolean) { 
-  showForgot = v; 
-  if (!CURRENT_USER) authView(); else render(); 
+let authSheetOpen = false;
+let authSheetStep: 'choice' | 'login' | 'register' | 'forgot' = 'choice';
+
+function duitkuLogoSvg(size = 64, uid = 'm'): string {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 120 120" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="dkBg_${uid}" x1="8%" y1="6%" x2="92%" y2="94%">
+        <stop offset="0%" style="stop-color: var(--hero1, #1e3a8a)"/>
+        <stop offset="54%" style="stop-color: var(--main, #2563eb)"/>
+        <stop offset="100%" stop-color="#0ea5e9"/>
+      </linearGradient>
+      <linearGradient id="dkGlass_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+        <stop offset="45%" stop-color="#ffffff" stop-opacity="0.06"/>
+        <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="dkCard_${uid}" x1="15%" y1="15%" x2="85%" y2="85%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="100%" stop-color="#dbeafe"/>
+      </linearGradient>
+      <linearGradient id="dkSpark_${uid}" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#6ee7b7"/>
+        <stop offset="100%" style="stop-color: var(--in, #10b981)"/>
+      </linearGradient>
+    </defs>
+    <rect width="120" height="120" rx="30" fill="url(#dkBg_${uid})"/>
+    <rect x="2" y="2" width="116" height="116" rx="28" fill="url(#dkGlass_${uid})" stroke="rgba(255,255,255,0.24)" stroke-width="2"/>
+    <path d="M36 31C36 28.8 37.8 27 40 27H58C77.3 27 91 39.8 91 60C91 80.2 77.3 93 58 93H40C37.8 93 36 91.2 36 89V31Z" fill="url(#dkCard_${uid})"/>
+    <path d="M51 43.5H57.5C67.4 43.5 74.5 50.2 74.5 60C74.5 69.8 67.4 76.5 57.5 76.5H51V43.5Z" style="fill: var(--main2, #1d4ed8)"/>
+    <rect x="36" y="54" width="23" height="12" rx="6" fill="url(#dkSpark_${uid})"/>
+    <circle cx="88" cy="31" r="7.5" fill="url(#dkSpark_${uid})"/>
+  </svg>`;
+}
+
+function openAuthSheet(step: 'choice' | 'login' | 'register' | 'forgot' = 'choice') {
+  authSheetOpen = true;
+  authSheetStep = step;
+  showForgot = step === 'forgot';
+  if (!CURRENT_USER) authView();
+}
+
+function closeAuthSheet() {
+  const bd = document.querySelector('.wl-sheet-backdrop');
+  if (bd && !bd.classList.contains('wl-exit')) {
+    bd.classList.add('wl-exit');
+    setTimeout(() => {
+      authSheetOpen = false;
+      authSheetStep = 'choice';
+      showForgot = false;
+      if (!CURRENT_USER) authView();
+    }, 180);
+    return;
+  }
+  authSheetOpen = false;
+  authSheetStep = 'choice';
+  showForgot = false;
+  if (!CURRENT_USER) authView();
+}
+
+function setAuthStep(step: 'choice' | 'login' | 'register' | 'forgot') {
+  authSheetOpen = true;
+  authSheetStep = step;
+  showForgot = step === 'forgot';
+  if (!CURRENT_USER) authView();
+  setTimeout(() => {
+    const firstInput = document.querySelector<HTMLInputElement>('.wl-sheet input');
+    if (firstInput) firstInput.focus();
+  }, 60);
+}
+
+function toggleForgot(v: boolean) {
+  showForgot = v;
+  authSheetOpen = true;
+  authSheetStep = v ? 'forgot' : 'login';
+  if (!CURRENT_USER) authView(); else render();
+}
+
+function authSheetInnerHtml(): string {
+  const isChoice = authSheetStep === 'choice';
+  const headerLeft = isChoice
+    ? `<div class="wl-sheet-badge">${duitkuLogoSvg(32, 'sh')}</div>`
+    : `<button type="button" class="wl-sheet-icon-btn" onclick="setAuthStep('choice')" aria-label="Kembali">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>`;
+
+  let body = '';
+  if (authSheetStep === 'choice') {
+    body = `
+      <h2 class="wl-sheet-title">Mulai Sekarang</h2>
+      <p class="wl-sheet-sub">Catat transaksi harian, kelola kartu rekening, struk otomatis, dan target tabungan dalam satu tempat.</p>
+      <div class="wl-sheet-actions">
+        <button type="button" class="wl-btn-primary" onclick="setAuthStep('register')">Buat Akun Baru</button>
+        <button type="button" class="wl-btn-secondary" onclick="setAuthStep('login')">Masuk ke Akun</button>
+      </div>
+      <div class="wl-sheet-trust">
+        <span class="wl-trust-dot" aria-hidden="true"></span>
+        <span>Gratis · Sinkronisasi cloud aman</span>
+      </div>
+    `;
+  } else if (authSheetStep === 'login') {
+    body = `
+      <h2 class="wl-sheet-title">Masuk ke Duitku</h2>
+      <p class="wl-sheet-sub">Lanjutkan pencatatan keuangan dan pantau saldo rekening Anda.</p>
+      <div class="wl-form">
+        <label class="field-label" for="em">Email</label>
+        <input id="em" type="email" placeholder="nama@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')document.getElementById('pw')?.focus()">
+        <label class="field-label" for="pw">Kata Sandi</label>
+        <input id="pw" type="password" placeholder="Minimal 6 karakter" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
+        <button type="button" class="wl-btn-primary" style="margin-top:12px" onclick="login()">Masuk</button>
+        <div class="wl-form-links">
+          <button type="button" class="wl-link-btn" onclick="setAuthStep('forgot')">Lupa kata sandi?</button>
+          <button type="button" class="wl-link-btn" onclick="setAuthStep('register')">Belum punya akun? <b>Daftar</b></button>
+        </div>
+      </div>
+    `;
+  } else if (authSheetStep === 'register') {
+    body = `
+      <h2 class="wl-sheet-title">Buat Akun Baru</h2>
+      <p class="wl-sheet-sub">Atur arus kas, cicilan, dan tabungan Anda dengan rapi di semua perangkat.</p>
+      <div class="wl-form">
+        <label class="field-label" for="em">Email</label>
+        <input id="em" type="email" placeholder="nama@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')document.getElementById('pw')?.focus()">
+        <label class="field-label" for="pw">Kata Sandi</label>
+        <input id="pw" type="password" placeholder="Minimal 6 karakter" autocomplete="new-password" onkeydown="if(event.key==='Enter')signup()">
+        <button type="button" class="wl-btn-primary" style="margin-top:12px" onclick="signup()">Daftar Sekarang</button>
+        <div class="wl-form-links" style="justify-content:center">
+          <button type="button" class="wl-link-btn" onclick="setAuthStep('login')">Sudah punya akun? <b>Masuk</b></button>
+        </div>
+      </div>
+    `;
+  } else {
+    body = `
+      <h2 class="wl-sheet-title">Reset Kata Sandi</h2>
+      <p class="wl-sheet-sub">Masukkan alamat email terdaftar untuk menerima tautan reset kata sandi.</p>
+      <div class="wl-form">
+        <label class="field-label" for="fp_email">Email Terdaftar</label>
+        <input id="fp_email" type="email" placeholder="nama@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')sendReset()">
+        <button type="button" class="wl-btn-primary" style="margin-top:12px" onclick="sendReset()">Kirim Link Reset</button>
+        <div class="wl-form-links" style="justify-content:center">
+          <button type="button" class="wl-link-btn" onclick="setAuthStep('login')">Kembali ke halaman masuk</button>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="wl-sheet-backdrop" onclick="if(event.target===this)closeAuthSheet()" role="dialog" aria-modal="true" aria-label="Autentikasi Duitku">
+      <div class="wl-sheet">
+        <div class="wl-sheet-head">
+          ${headerLeft}
+          <button type="button" class="wl-sheet-icon-btn" onclick="closeAuthSheet()" aria-label="Tutup">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        ${body}
+      </div>
+    </div>
+  `;
 }
 
 function authView() {
   safeDismissSplash();
   if (showRecovery) { $('app').innerHTML = recoveryHtml(); return; }
   $('app').innerHTML = `
-  <div style="position:absolute;top:16px;right:16px">${gearBtn()}</div>
-  ${themeSheetHtml()}
-  <div class="wrap" style="padding-top:48px;max-width:440px;margin:0 auto">
-    <div style="text-align:center;margin-bottom:28px">
-      <img src="icon-192.png" alt="Duitku Logo" style="width:64px;height:64px;border-radius:16px;box-shadow:0 8px 24px rgba(57,86,245,0.25);margin-bottom:12px;display:inline-block">
-      <h1 style="padding:0;margin:0 0 6px">Duitku</h1>
-      <div class="mute">Kelola uang, cicilan, dan tabungan secara cerdas</div>
+  <div class="wl-page ${authSheetOpen ? 'is-sheet-open' : ''}">
+    <div class="wl-topbar">
+      <div></div>
+      ${gearBtn()}
     </div>
-    <div class="card">
-      ${showForgot ? `
-        <div class="mute" style="margin-bottom:10px">Ketik alamat email Anda untuk menerima link reset kata sandi:</div>
-        <label class="field-label" for="fp_email">Email Terdaftar</label>
-        <input id="fp_email" type="email" placeholder="nama@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')sendReset()">
-        <button style="width:100%;margin-top:10px" onclick="sendReset()">Kirim Link Reset</button>
-        <button class="ghost" style="width:100%;margin-top:8px" onclick="toggleForgot(false)">‹ Kembali ke Halaman Masuk</button>
-      ` : `
-        <label class="field-label" for="em">Email</label>
-        <input id="em" type="email" placeholder="nama@email.com" autocomplete="email" onkeydown="if(event.key==='Enter')document.getElementById('pw')?.focus()">
-        <label class="field-label" for="pw">Kata Sandi</label>
-        <input id="pw" type="password" placeholder="Minimal 6 karakter" autocomplete="current-password" onkeydown="if(event.key==='Enter')login()">
-        <div class="row" style="margin-top:14px">
-          <button style="flex:1" onclick="login()">Masuk</button>
-          <button class="outline" style="flex:1" onclick="signup()">Daftar Baru</button>
+
+    <div class="wl-stage">
+      <div class="wl-orbit-wrap" aria-hidden="true">
+        <div class="wl-ring wl-ring-1"></div>
+        <div class="wl-ring wl-ring-2"></div>
+        <div class="wl-ring wl-ring-3"></div>
+
+        <div class="wl-core-glow"></div>
+        <div class="wl-core-logo">${duitkuLogoSvg(74, 'hero')}</div>
+
+        <div class="wl-node n1" title="Kartu Rekening">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20"/><path d="M6 15h4"/></svg>
         </div>
-        <button class="ghost" style="width:100%;margin-top:10px" onclick="toggleForgot(true)">Lupa password?</button>
-      `}
+        <div class="wl-node n2 wl-node-pill" title="Arus Kas">
+          <span>+Rp</span>
+        </div>
+        <div class="wl-node n3" title="Analitik">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        </div>
+        <div class="wl-node n4" title="Struk Harian">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18l3-2 2 2 2-2 2 2 2-2 3 2V3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
+        </div>
+        <div class="wl-node n5" title="Tabungan">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4"/><circle cx="12" cy="12" r="4"/></svg>
+        </div>
+        <div class="wl-node n6" title="Keamanan Cloud">
+          <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+      </div>
+
+      <div class="wl-bottom">
+        <div class="wl-brand-lockup">
+          ${duitkuLogoSvg(22, 'wm')}
+          <span class="wl-brand-name">duitku</span>
+        </div>
+        <h1 class="wl-headline">
+          <span>Keuangan Cerdas</span>
+          <span class="wl-headline-accent">Mulai di Sini</span>
+        </h1>
+        <button type="button" class="wl-start-btn" onclick="openAuthSheet('choice')">Mulai Sekarang</button>
+      </div>
     </div>
-  </div>`;
+
+    ${authSheetOpen ? authSheetInnerHtml() : ''}
+  </div>
+  ${themeSheetHtml()}`;
 }
 
 function recoveryHtml() {
   return `<div class="wrap" style="padding-top:48px;max-width:440px;margin:0 auto">
     <div style="text-align:center;margin-bottom:24px">
-      <img src="icon-192.png" alt="Duitku Logo" style="width:56px;height:56px;border-radius:14px;box-shadow:0 8px 24px rgba(57,86,245,0.25);margin-bottom:10px;display:inline-block">
+      <div style="display:inline-flex;margin-bottom:12px;filter:drop-shadow(0 10px 22px rgba(37,99,235,0.28))">${duitkuLogoSvg(60, 'rec')}</div>
       <h1 style="padding:0;margin:0 0 6px">Atur Kata Sandi Baru</h1>
       <div class="mute">Link reset terverifikasi. Masukkan kata sandi baru Anda.</div>
     </div>
@@ -1106,6 +1284,9 @@ async function logout() {
   CURRENT_USER = null;
   (window as any).CURRENT_USER = null;
   showThemeSheet = false;
+  authSheetOpen = false;
+  authSheetStep = 'choice';
+  showForgot = false;
   authView();
 }
 
@@ -3384,6 +3565,7 @@ function bindWindowGlobals() {
     openSavModal, execSavMove, submitSavMove: execSavMove, filterByAcc,
     uploadProfilePhoto, setPresetAvatar, removeAvatar, saveUsername, changePassword,
     logout, login, signup, sendReset, finishRecovery, toggleForgot,
+    openAuthSheet, closeAuthSheet, setAuthStep,
     promptGeminiKey, saveGeminiKey, scanReceipt, printMonthlyReport, closePrintModal,
     openDailyReceipt, closeReceiptModal, copyDailyReceiptText,
     showSuccessCelebration, closeSuccessCelebration,
@@ -3425,6 +3607,7 @@ if (typeof document !== 'undefined') {
       if (printM) { closePrintModal(); return; }
       if (showAddSheet) { toggleAddSheet(false); return; }
       if (showThemeSheet) { toggleThemeSheet(false); return; }
+      if (authSheetOpen) { closeAuthSheet(); return; }
     }
   });
 }
@@ -3481,6 +3664,9 @@ declare global {
     sendReset: () => void;
     finishRecovery: () => void;
     toggleForgot: (v: boolean) => void;
+    openAuthSheet: (step?: 'choice' | 'login' | 'register' | 'forgot') => void;
+    closeAuthSheet: () => void;
+    setAuthStep: (step: 'choice' | 'login' | 'register' | 'forgot') => void;
     promptGeminiKey: () => void;
     saveGeminiKey: (key: string) => void;
     scanReceipt: (file: File, p?: string) => void;

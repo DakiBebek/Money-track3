@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="dkBg" x1="8%" y1="6%" x2="92%" y2="94%">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="52%" stop-color="#2563eb"/>
+      <stop offset="100%" stop-color="#0ea5e9"/>
+    </linearGradient>
+    <linearGradient id="dkGlass" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34"/>
+      <stop offset="45%" stop-color="#ffffff" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="dkCard" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#dbeafe"/>
+    </linearGradient>
+    <linearGradient id="dkSpark" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#6ee7b7"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="120" height="120" rx="30" fill="url(#dkBg)"/>
+  <rect x="2" y="2" width="116" height="116" rx="28" fill="url(#dkGlass)" stroke="rgba(255,255,255,0.24)" stroke-width="2"/>
+  <path d="M36 31C36 28.8 37.8 27 40 27H58C77.3 27 91 39.8 91 60C91 80.2 77.3 93 58 93H40C37.8 93 36 91.2 36 89V31Z" fill="url(#dkCard)"/>
+  <path d="M51 43.5H57.5C67.4 43.5 74.5 50.2 74.5 60C74.5 69.8 67.4 76.5 57.5 76.5H51V43.5Z" fill="#1d4ed8"/>
+  <rect x="36" y="54" width="23" height="12" rx="6" fill="url(#dkSpark)"/>
+  <circle cx="88" cy="31" r="7.5" fill="url(#dkSpark)"/>
+</svg>
