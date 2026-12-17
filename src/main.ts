@@ -110,6 +110,12 @@ function saveToLocalCache() {
   }
 }
 
+function clearLocalCache() {
+  try { localStorage.removeItem(CACHE_KEY); } catch(e) {}
+  S.acc = []; S.tx = []; S.inst = []; S.sav = []; S.mv = []; S.bud = []; S.rec = [];
+  BAL_CACHE = {};
+}
+
 let sb: any;
 function initSupabase() {
   try {
@@ -929,11 +935,15 @@ async function boot() {
       authView();
       return;
     }
-    if (session) { 
-      CURRENT_USER = session.user; 
-      load(); 
-    } else { 
-      if (!hasCache) authView(); 
+    if (session) {
+      CURRENT_USER = session.user;
+      (window as any).CURRENT_USER = CURRENT_USER;
+      load();
+    } else {
+      CURRENT_USER = null;
+      (window as any).CURRENT_USER = null;
+      clearLocalCache();
+      authView();
     }
   } catch(e) {
     if (!hasCache) authView();
@@ -1279,6 +1289,7 @@ async function logout() {
   await sb.auth.signOut();
   CURRENT_USER = null;
   (window as any).CURRENT_USER = null;
+  clearLocalCache();
   showThemeSheet = false;
   authSheetOpen = false;
   authSheetStep = 'choice';
