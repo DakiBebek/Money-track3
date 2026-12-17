@@ -890,15 +890,17 @@ function accountHtml() {
 
 function themeSheetHtml() {
   if (!showThemeSheet) return '';
+  const isAuth = !!CURRENT_USER;
+  const activeTab = isAuth ? settingsTab : 'tema';
   return `<div class="sheet-bg" onclick="if(event.target===this)toggleThemeSheet(false)">
     <div class="sheet">
       <div class="sheet-handle"></div>
-      <h3>Pengaturan Duitku</h3>
-      <div class="segTabs">
-        <button class="${settingsTab === 'tema' ? 'on' : ''}" onclick="setSettingsTab('tema')">Tampilan & Tema</button>
-        <button class="${settingsTab === 'akun' ? 'on' : ''}" onclick="setSettingsTab('akun')">Profil & Akun</button>
-      </div>
-      ${settingsTab === 'tema' ? themeListHtml() : accountHtml()}
+      <h3>${isAuth ? 'Pengaturan Duitku' : 'Tampilan & Tema'}</h3>
+      ${isAuth ? `<div class="segTabs">
+        <button class="${activeTab === 'tema' ? 'on' : ''}" onclick="setSettingsTab('tema')">Tampilan & Tema</button>
+        <button class="${activeTab === 'akun' ? 'on' : ''}" onclick="setSettingsTab('akun')">Profil & Akun</button>
+      </div>` : ''}
+      ${activeTab === 'tema' ? themeListHtml() : accountHtml()}
       <button style="width:100%;margin-top:14px;background:var(--card-subtle);color:var(--ink)" onclick="toggleThemeSheet(false)">Tutup</button>
     </div>
   </div>`;
