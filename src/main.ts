@@ -2389,8 +2389,13 @@ async function execSavMove(savId: string, action: string) {
   if (ok) {
     const m = $('savModal');
     if (m) m.remove();
-    toast('Mutasi tabungan berhasil disimpan', 'success');
     load();
+    showSuccessCelebration({
+      title: action === 'deposit' ? 'Setoran\nBerhasil!' : 'Penarikan\nBerhasil!',
+      label: action === 'deposit' ? 'SETORAN TABUNGAN' : 'PENARIKAN TABUNGAN',
+      value: (action === 'deposit' ? '+' : '-') + rp(amt),
+      sub: x ? x.name : 'Tabungan'
+    });
   }
 }
 
@@ -3077,6 +3082,79 @@ if (typeof window !== 'undefined') {
   (window as any).scanReceipt = scanReceipt;
 }
 
+// ====== CELEBRATION / ACKNOWLEDGEMENT PORTAL SCREEN ======
+const SPARK4_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5C12.8 7.5 16.5 11.2 22.5 12C16.5 12.8 12.8 16.5 12 22.5C11.2 16.5 7.5 12.8 1.5 12C7.5 11.2 11.2 7.5 12 1.5Z"/></svg>';
+
+function closeSuccessCelebration() {
+  const m = document.getElementById('duitkuSuccessModal');
+  if (!m || m.classList.contains('cel-exit')) return;
+  m.classList.add('cel-exit');
+  setTimeout(() => m.remove(), 210);
+}
+
+function showSuccessCelebration(opts: { title: string; label: string; value: string; sub?: string }) {
+  const existing = document.getElementById('duitkuSuccessModal');
+  if (existing) existing.remove();
+
+  const modal = document.createElement('div');
+  modal.id = 'duitkuSuccessModal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-label', opts.title.replace(/\n/g, ' '));
+  modal.innerHTML = `
+    <div style="height:4px"></div>
+    <div class="cel-center">
+      <div class="cel-hero" aria-hidden="true">
+        <div class="cel-beam"></div>
+        <div class="cel-portal">
+          <div class="cel-ring-outer"></div>
+          <div class="cel-ring-mid">
+            <div class="cel-core">${ICONS.check}</div>
+          </div>
+        </div>
+        <div class="cel-badge">
+          <svg viewBox="0 0 100 100" fill="none">
+            <defs>
+              <linearGradient id="celBadgeGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+                <stop offset="0%" stop-color="#84cc16"/>
+                <stop offset="55%" stop-color="#22c55e"/>
+                <stop offset="100%" stop-color="#10b981"/>
+              </linearGradient>
+            </defs>
+            <path d="M50 4C61 4 65 18 74 26C82 35 96 39 96 50C96 61 82 65 74 74C65 82 61 96 50 96C39 96 35 82 26 74C18 65 4 61 4 50C4 39 18 35 26 26C35 18 39 4 50 4Z" fill="url(#celBadgeGrad)"/>
+            <circle cx="50" cy="50" r="21" fill="#ffffff"/>
+            <rect x="39" y="42" width="22" height="16" rx="4" fill="#18181b"/>
+            <circle cx="55" cy="50" r="2.2" fill="#4ade80"/>
+          </svg>
+        </div>
+        <span class="cel-spark s1">${SPARK4_SVG}</span>
+        <span class="cel-spark s2">${SPARK4_SVG}</span>
+        <span class="cel-spark s3">${SPARK4_SVG}</span>
+        <span class="cel-spark s4">${SPARK4_SVG}</span>
+      </div>
+
+      <div class="cel-copy">
+        <h2 class="cel-title">${esc(opts.title)}</h2>
+        <div class="cel-label">${esc(opts.label)}</div>
+        <div class="cel-metric">
+          <span>${esc(opts.value)}</span>
+          <span class="cel-metric-spark" aria-hidden="true">${SPARK4_SVG}</span>
+        </div>
+        ${opts.sub ? `<div><span class="cel-sub">${esc(opts.sub)}</span></div>` : ''}
+      </div>
+    </div>
+
+    <div class="cel-footer">
+      <button type="button" class="cel-cta" onclick="closeSuccessCelebration()">Lanjutkan</button>
+    </div>
+  `;
+  document.body.appendChild(modal);
+  setTimeout(() => {
+    const btn = modal.querySelector<HTMLButtonElement>('.cel-cta');
+    if (btn) btn.focus();
+  }, 60);
+}
+
 async function addSav(p?: string) {
   p = p || 's_';
   if (!v(p + 'name')) return alert('Isi nama tabungan.');
@@ -3084,7 +3162,16 @@ async function addSav(p?: string) {
   const payload = { name: v(p + 'name'), target: t > 0 ? t : null };
   const isEdit = editing && editing.table === 'savings';
   const q = isEdit ? sb.from('savings').update(payload).eq('id', editing.id) : sb.from('savings').insert(payload);
-  if (await run(q)) { if (p[0] === 'q') { showAddSheet = false; addMode = null; editing = null; } toast('Tabungan berhasil disimpan', 'success'); load(); }
+  if (await run(q)) {
+    if (p[0] === 'q') { showAddSheet = false; addMode = null; editing = null; }
+    load();
+    showSuccessCelebration({
+      title: isEdit ? 'Tabungan\nDiperbarui!' : 'Target Baru\nDibuat!',
+      label: t > 0 ? 'TARGET TABUNGAN' : 'POS TABUNGAN',
+      value: t > 0 ? rp(t) : payload.name,
+      sub: t > 0 ? payload.name : 'Tabungan fleksibel'
+    });
+  }
 }
 
 async function addBudget(p?: string) {
@@ -3095,7 +3182,16 @@ async function addBudget(p?: string) {
   const payload = { category: cat, monthly_limit: lim };
   const isEdit = editing && editing.table === 'budgets';
   const q = isEdit ? sb.from('budgets').update(payload).eq('id', editing.id) : sb.from('budgets').insert(payload);
-  if (await run(q)) { showAddSheet = false; addMode = null; editing = null; toast('Anggaran budget tersimpan', 'success'); load(); }
+  if (await run(q)) {
+    showAddSheet = false; addMode = null; editing = null;
+    load();
+    showSuccessCelebration({
+      title: 'Anggaran\nTersimpan!',
+      label: 'BATAS BULANAN',
+      value: rp(lim),
+      sub: cat
+    });
+  }
 }
 
 async function addRecurring(p?: string) {
@@ -3108,7 +3204,16 @@ async function addRecurring(p?: string) {
   const payload = { account_id: v(p + 'acc'), name, type: v(p + 'type'), amount: amt, category: v(p + 'cat') || null, day_of_month: day };
   const isEdit = editing && editing.table === 'recurring';
   const q = isEdit ? sb.from('recurring').update(payload).eq('id', editing.id) : sb.from('recurring').insert(payload);
-  if (await run(q)) { showAddSheet = false; addMode = null; editing = null; toast('Transaksi rutin berhasil disimpan', 'success'); load(); }
+  if (await run(q)) {
+    showAddSheet = false; addMode = null; editing = null;
+    load();
+    showSuccessCelebration({
+      title: 'Transaksi Rutin\nAktif!',
+      label: `TIAP TANGGAL ${day}`,
+      value: rp(amt),
+      sub: name
+    });
+  }
 }
 
 async function addTransfer(evt?: Event) {
@@ -3127,8 +3232,13 @@ async function addTransfer(evt?: Event) {
     if (ok2) { 
       showAddSheet = false; 
       addMode = null; 
-      toast('Transfer saldo berhasil!', 'success'); 
-      load(); 
+      load();
+      showSuccessCelebration({
+        title: 'Transfer\nBerhasil!',
+        label: 'NOMINAL TRANSFER',
+        value: rp(amt),
+        sub: `${fromAcc ? fromAcc.name : ''} → ${toAcc ? toAcc.name : ''}`
+      });
     }
   } finally {
     if (targetBtn) { targetBtn.disabled = false; targetBtn.innerText = 'Konfirmasi Transfer'; }
@@ -3142,7 +3252,16 @@ async function addAcc(p?: string) {
   const payload = { name: v(p + 'name'), balance: bal };
   const isEdit = editing && editing.table === 'accounts';
   const q = isEdit ? sb.from('accounts').update(payload).eq('id', editing.id) : sb.from('accounts').insert(payload);
-  if (await run(q)) { if (p[0] === 'q') { showAddSheet = false; addMode = null; editing = null; } toast('Rekening berhasil disimpan', 'success'); load(); }
+  if (await run(q)) {
+    if (p[0] === 'q') { showAddSheet = false; addMode = null; editing = null; }
+    load();
+    showSuccessCelebration({
+      title: isEdit ? 'Rekening\nDiperbarui!' : 'Kartu Rekening\nSiap!',
+      label: 'SALDO AWAL',
+      value: rp(bal),
+      sub: payload.name
+    });
+  }
 }
 
 async function addTx(p?: string) {
@@ -3152,7 +3271,16 @@ async function addTx(p?: string) {
   const payload = { account_id: v(p + 'acc'), type: v(p + 'type'), amount: amt, category: v(p + 'cat') || null, note: v(p + 'note') || null, date: v(p + 'date') || today() };
   const isEdit = editing && editing.table === 'transactions';
   const q = isEdit ? sb.from('transactions').update(payload).eq('id', editing.id) : sb.from('transactions').insert(payload);
-  if (await run(q)) { if (p[0] === 'q') { showAddSheet = false; addMode = null; editing = null; } toast('Transaksi tersimpan', 'success'); load(); }
+  if (await run(q)) {
+    if (p[0] === 'q') { showAddSheet = false; addMode = null; editing = null; }
+    load();
+    showSuccessCelebration({
+      title: isEdit ? 'Perubahan\nTersimpan!' : 'Transaksi\nTercatat!',
+      label: payload.type === 'income' ? 'PEMASUKAN' : 'PENGELUARAN',
+      value: (payload.type === 'income' ? '+' : '-') + rp(amt),
+      sub: `${accName(payload.account_id)} · ${payload.category || 'Lainnya'}`
+    });
+  }
 }
 
 async function addInst(p?: string) {
@@ -3162,7 +3290,16 @@ async function addInst(p?: string) {
   const payload = { account_id: v(p + 'acc'), name: v(p + 'name'), monthly_amount: mo, total_months: +v(p + 'tot'), paid_months: Math.min(+v(p + 'paid') || 0, +v(p + 'tot')) };
   const isEdit = editing && editing.table === 'installments';
   const q = isEdit ? sb.from('installments').update(payload).eq('id', editing.id) : sb.from('installments').insert(payload);
-  if (await run(q)) { if (p[0] === 'q') { showAddSheet = false; addMode = null; editing = null; } toast('Cicilan berhasil disimpan', 'success'); load(); }
+  if (await run(q)) {
+    if (p[0] === 'q') { showAddSheet = false; addMode = null; editing = null; }
+    load();
+    showSuccessCelebration({
+      title: isEdit ? 'Cicilan\nDiperbarui!' : 'Cicilan\nTercatat!',
+      label: 'CICILAN / BULAN',
+      value: rp(mo),
+      sub: `${payload.name} · ${payload.total_months} bulan`
+    });
+  }
 }
 
 async function saveUsername() {
@@ -3194,7 +3331,15 @@ async function pay(id: string) {
   if (!i || i.paid_months >= i.total_months) return;
   if (!confirm(`Bayar cicilan ${i.name} sebesar ${rp(i.monthly_amount)} dari ${accName(i.account_id)}?`)) return;
   const ok = await run(sb.from('transactions').insert({ account_id: i.account_id, installment_id: i.id, type: 'expense', amount: i.monthly_amount, category: 'Cicilan', note: i.name, date: today() }));
-  if (ok && await run(sb.from('installments').update({ paid_months: i.paid_months + 1 }).eq('id', id))) { toast('Cicilan bulan ini berhasil dibayar', 'success'); load(); }
+  if (ok && await run(sb.from('installments').update({ paid_months: i.paid_months + 1 }).eq('id', id))) {
+    load();
+    showSuccessCelebration({
+      title: 'Cicilan\nTerbayar!',
+      label: 'PEMBAYARAN BULAN INI',
+      value: rp(i.monthly_amount),
+      sub: `${i.name} · ${i.paid_months + 1}/${i.total_months} bulan`
+    });
+  }
 }
 
 async function del(table: string, id: string) {
@@ -3218,6 +3363,7 @@ function bindWindowGlobals() {
     logout, login, signup, sendReset, finishRecovery, toggleForgot,
     promptGeminiKey, saveGeminiKey, scanReceipt, printMonthlyReport, closePrintModal,
     openDailyReceipt, closeReceiptModal, copyDailyReceiptText,
+    showSuccessCelebration, closeSuccessCelebration,
     openReportInNewTab: () => (window as any).openReportInNewTab && (window as any).openReportInNewTab(),
     exportXlsx, importCsv, downloadSampleCsv, exportBackupJson, restoreBackupJson,
     setTxPreset, setTxTypeFilter, clearSearchInput,
@@ -3246,6 +3392,8 @@ bindWindowGlobals();
 if (typeof document !== 'undefined') {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+      const celM = document.getElementById('duitkuSuccessModal');
+      if (celM) { closeSuccessCelebration(); return; }
       const rcptM = document.getElementById('duitkuReceiptModal');
       if (rcptM) { closeReceiptModal(); return; }
       const savM = document.getElementById('savModal');
@@ -3318,6 +3466,8 @@ declare global {
     openDailyReceipt: (dateStr: string) => void;
     closeReceiptModal: () => void;
     copyDailyReceiptText: (dateStr: string) => void;
+    showSuccessCelebration: (opts: { title: string; label: string; value: string; sub?: string }) => void;
+    closeSuccessCelebration: () => void;
     openReportInNewTab: () => void;
     exportXlsx: () => void;
     importCsv: (file: File) => void;
